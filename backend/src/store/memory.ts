@@ -467,7 +467,23 @@ export class MemoryStore implements ControlStore {
   }
 
   async insertInvoice(row: InvoiceRecord): Promise<void> {
-    this.invoices.set(row.id, clone(row));
+    this.invoices.set(row.id, clone({ ...row, pdfPath: row.pdfPath ?? null }));
+  }
+
+  async updateInvoicePdf(
+    organizationId: string,
+    invoiceId: string,
+    pdfPath: string,
+  ): Promise<void> {
+    const row = this.invoices.get(invoiceId);
+    if (!row || row.organizationId !== organizationId) return;
+    row.pdfPath = pdfPath;
+  }
+
+  async findInvoice(organizationId: string, invoiceId: string): Promise<InvoiceRecord | null> {
+    const row = this.invoices.get(invoiceId);
+    if (!row || row.organizationId !== organizationId) return null;
+    return clone(row);
   }
 
   async listInvoices(organizationId: string): Promise<InvoiceRecord[]> {
@@ -479,6 +495,46 @@ export class MemoryStore implements ControlStore {
   async countInvoices(organizationId: string): Promise<number> {
     return [...this.invoices.values()].filter((row) => row.organizationId === organizationId)
       .length;
+  }
+
+  private readonly deviceTokens = new Map<
+    string,
+    {
+      id: string;
+      organizationId: string;
+      userId: string;
+      platform: string;
+      token: string;
+      createdAt: Date;
+    }
+  >();
+
+  async upsertDevicePushToken(row: {
+    id: string;
+    organizationId: string;
+    userId: string;
+    platform: 'ios' | 'android' | 'web' | 'expo';
+    token: string;
+    createdAt: Date;
+  }): Promise<void> {
+    for (const [key, existing] of this.deviceTokens) {
+      if (existing.token === row.token) this.deviceTokens.delete(key);
+    }
+    this.deviceTokens.set(row.id, { ...row });
+  }
+
+  async listDevicePushTokens(
+    organizationId: string,
+    userId: string,
+  ): Promise<Array<{ id: string; platform: string; token: string; createdAt: Date }>> {
+    return [...this.deviceTokens.values()]
+      .filter((row) => row.organizationId === organizationId && row.userId === userId)
+      .map((row) => ({
+        id: row.id,
+        platform: row.platform,
+        token: row.token,
+        createdAt: row.createdAt,
+      }));
   }
 
   async insertAppPassword(row: AppPasswordRecord): Promise<void> {

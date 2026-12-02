@@ -260,6 +260,7 @@ export interface InvoiceRecord {
   igstPaise: number;
   totalPaise: number;
   sacCode: string;
+  pdfPath: string | null;
   createdAt: Date;
 }
 
@@ -371,8 +372,22 @@ export interface ControlStore {
     patch: Partial<CheckoutRecord>,
   ): Promise<CheckoutRecord | null>;
   insertInvoice(row: InvoiceRecord): Promise<void>;
+  updateInvoicePdf(organizationId: string, invoiceId: string, pdfPath: string): Promise<void>;
+  findInvoice(organizationId: string, invoiceId: string): Promise<InvoiceRecord | null>;
   listInvoices(organizationId: string): Promise<InvoiceRecord[]>;
   countInvoices(organizationId: string): Promise<number>;
+  upsertDevicePushToken(row: {
+    id: string;
+    organizationId: string;
+    userId: string;
+    platform: 'ios' | 'android' | 'web' | 'expo';
+    token: string;
+    createdAt: Date;
+  }): Promise<void>;
+  listDevicePushTokens(
+    organizationId: string,
+    userId: string,
+  ): Promise<Array<{ id: string; platform: string; token: string; createdAt: Date }>>;
   insertAppPassword(row: AppPasswordRecord): Promise<void>;
   listAppPasswords(organizationId: string, mailboxId: string): Promise<AppPasswordRecord[]>;
   revokeAppPassword(

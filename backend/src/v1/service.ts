@@ -2,6 +2,7 @@ import crypto from 'node:crypto';
 import { existsSync } from 'node:fs';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
+import { llmAdapter, llmComplete } from '../ai/llm';
 import { utcDay } from '../billing/entitlements';
 import { encryptString } from '../crypto/aes';
 import { hashOpaqueToken, newOpaqueToken } from '../crypto/password';
@@ -514,7 +515,7 @@ export function publicBooking(deps: AppDeps, slug: string) {
     durationMinutes: page.durationMinutes,
     timezone: page.timezone,
     slots: slotsFor(page, taken, deps.now()),
-    meet: 'stub' as const,
+    meet: liveKitSession(`booking-${page.id}`, 'guest', 'Guest').adapter,
     whatsapp: null,
   };
 }
@@ -568,12 +569,18 @@ export async function bookSlot(
     ipAddress: meta.ip,
     metadata: { start: input.start },
   });
+  const meet = liveKitSession(`booking-${page.id}`, row.id, input.name);
   return {
     id: row.id,
     start: row.start,
     title: page.title,
-    meetLink: `https://meet.rokeshcloud.com/j/${page.slug}`,
-    meet: 'stub' as const,
+    meetLink:
+      meet.adapter === 'livekit'
+        ? `${deps.config.webOrigin}/meet/${page.slug}?room=booking-${page.id}`
+        : `https://meet.rokeshcloud.com/j/${page.slug}`,
+    meet: meet.adapter,
+    livekitUrl: meet.livekitUrl,
+    token: meet.token,
   };
 }
 
@@ -700,7 +707,7 @@ export function aiStatus(deps: AppDeps, tenant: TenantContext) {
     enabled: state.enabled,
     used: state.used,
     limit,
-    adapter: 'stub' as const,
+    adapter: llmAdapter(),
   };
 }
 
@@ -736,7 +743,7 @@ export async function aiWrite(
   assertWritable(tenant.subscription, deps.now());
   const state = requireAi(tenant, deps);
   state.used += 1;
-  const clip = prompt.trim().slice(0, 180);
+  const text = await llmComplete(prompt, 'write');
   await writeAudit(deps.store, {
     at: deps.now(),
     organizationId: tenant.org.id,
@@ -746,12 +753,12 @@ export async function aiWrite(
     targetType: 'user',
     targetId: tenant.user.id,
     ipAddress: meta.ip,
-    metadata: { used: state.used },
+    metadata: { used: state.used, adapter: llmAdapter() },
   });
   return {
-    text: `Draft: ${clip}`,
+    text,
     remaining: Math.max(0, aiDailyCap(tenant.plan.tier) - state.used),
-    adapter: 'stub' as const,
+    adapter: llmAdapter(),
   };
 }
 
@@ -764,7 +771,7 @@ export async function aiSummarize(
   assertWritable(tenant.subscription, deps.now());
   const state = requireAi(tenant, deps);
   state.used += 1;
-  const clip = text.trim().replace(/\s+/g, ' ').slice(0, 180);
+  const summary = await llmComplete(text, 'summarize');
   await writeAudit(deps.store, {
     at: deps.now(),
     organizationId: tenant.org.id,
@@ -774,12 +781,12 @@ export async function aiSummarize(
     targetType: 'user',
     targetId: tenant.user.id,
     ipAddress: meta.ip,
-    metadata: { used: state.used },
+    metadata: { used: state.used, adapter: llmAdapter() },
   });
   return {
-    summary: `Summary: ${clip}`,
+    summary,
     remaining: Math.max(0, aiDailyCap(tenant.plan.tier) - state.used),
-    adapter: 'stub' as const,
+    adapter: llmAdapter(),
   };
 }
 

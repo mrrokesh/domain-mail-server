@@ -877,11 +877,12 @@ function mapSiem(row: Row | null) {
 
 function mapSimulation(row: Row | null) {
   if (!row) throw new Error('simulation');
+  const statusRaw = text(row, 'status');
   return {
     id: text(row, 'id'),
     organizationId: text(row, 'organization_id'),
     title: text(row, 'title'),
-    status: 'placeholder' as const,
+    status: (statusRaw === 'queued' ? 'queued' : 'placeholder') as 'placeholder' | 'queued',
     createdAt: iso(row, 'created_at'),
   };
 }

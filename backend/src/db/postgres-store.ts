@@ -1041,14 +1041,36 @@ export class PostgresStore implements ControlStore {
       (tx) => tx`
       insert into gst_invoices (
         id, organization_id, checkout_id, invoice_number, gstin, place_of_supply, taxable_paise,
-        cgst_paise, sgst_paise, igst_paise, total_paise, sac_code, created_at
+        cgst_paise, sgst_paise, igst_paise, total_paise, sac_code, pdf_path, created_at
       ) values (
         ${row.id}, ${row.organizationId}, ${row.checkoutId}, ${row.invoiceNumber}, ${row.gstin},
         ${row.placeOfSupply}, ${row.taxablePaise}, ${row.cgstPaise}, ${row.sgstPaise}, ${row.igstPaise},
-        ${row.totalPaise}, ${row.sacCode}, ${stamp(row.createdAt)}
+        ${row.totalPaise}, ${row.sacCode}, ${row.pdfPath}, ${stamp(row.createdAt)}
       )
     `,
     );
+  }
+
+  async updateInvoicePdf(
+    organizationId: string,
+    invoiceId: string,
+    pdfPath: string,
+  ): Promise<void> {
+    await this.inOrg(
+      organizationId,
+      (tx) => tx`
+      update gst_invoices set pdf_path = ${pdfPath} where id = ${invoiceId}
+    `,
+    );
+  }
+
+  async findInvoice(organizationId: string, invoiceId: string): Promise<InvoiceRecord | null> {
+    const rows = await this.inOrg(
+      organizationId,
+      (tx) => tx`select * from gst_invoices where id = ${invoiceId} limit 1`,
+    );
+    const row = rows[0];
+    return row ? mapInvoice(asRow(row) as Row) : null;
   }
 
   async listInvoices(organizationId: string): Promise<InvoiceRecord[]> {
@@ -1057,6 +1079,47 @@ export class PostgresStore implements ControlStore {
       (tx) => tx`select * from gst_invoices order by created_at`,
     );
     return rows.map((item) => mapInvoice(asRow(item) as Row));
+  }
+
+  async upsertDevicePushToken(row: {
+    id: string;
+    organizationId: string;
+    userId: string;
+    platform: 'ios' | 'android' | 'web' | 'expo';
+    token: string;
+    createdAt: Date;
+  }): Promise<void> {
+    await this.inOrg(
+      row.organizationId,
+      (tx) => tx`
+      insert into device_push_tokens (id, organization_id, user_id, platform, token, created_at)
+      values (${row.id}, ${row.organizationId}, ${row.userId}, ${row.platform}, ${row.token}, ${stamp(row.createdAt)})
+      on conflict (token) do update set
+        organization_id = excluded.organization_id,
+        user_id = excluded.user_id,
+        platform = excluded.platform
+    `,
+    );
+  }
+
+  async listDevicePushTokens(
+    organizationId: string,
+    userId: string,
+  ): Promise<Array<{ id: string; platform: string; token: string; createdAt: Date }>> {
+    const rows = await this.inOrg(
+      organizationId,
+      (tx) =>
+        tx`select * from device_push_tokens where user_id = ${userId} order by created_at desc`,
+    );
+    return rows.map((item) => {
+      const row = asRow(item) as Row;
+      return {
+        id: text(row, 'id'),
+        platform: text(row, 'platform'),
+        token: text(row, 'token'),
+        createdAt: when(row, 'created_at'),
+      };
+    });
   }
 
   async countInvoices(organizationId: string): Promise<number> {
@@ -1168,6 +1231,7 @@ function mapInvoice(row: Row): InvoiceRecord {
     igstPaise: num(row, 'igst_paise'),
     totalPaise: num(row, 'total_paise'),
     sacCode: text(row, 'sac_code'),
+    pdfPath: textOrNull(row, 'pdf_path'),
     createdAt: when(row, 'created_at'),
   };
 }

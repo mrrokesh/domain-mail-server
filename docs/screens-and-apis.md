@@ -149,7 +149,10 @@ These routes are served. Docs, Meet, AI, compliance, and SSO stay in process mem
 | `GET /api/v1/public/drive/:token`                                                             | Public. Locked until `password` matches.                                                                |
 | `GET`, `POST /api/v1/docs`                                                                    | Business and above. Includes GST, quotation, letterhead, and offer-letter template ids.                 |
 | `GET`, `POST /api/v1/docs/:id/wopi`                                                           | CheckFileInfo and a save that bumps the version.                                                        |
-| `GET`, `POST /api/v1/meet/rooms`                                                              | Starter and above. `adapter` is `livekit-stub`.                                                         |
+| `GET`, `POST /api/v1/meet/rooms`                                                              | Starter and above. `adapter` is `livekit` when `LIVEKIT_*` is set, else `livekit-stub`.                 |
+| `GET /api/v1/sync/status`                                                                     | CalDAV/CardDAV/iMIP status vs Stalwart; ActiveSync/EWS deferred.                                        |
+| `POST`, `GET /api/v1/devices/push-token`                                                      | Register Expo/FCM device tokens for mobile push.                                                        |
+| `GET /api/v1/billing/invoices/:id/pdf`                                                        | Download GST PDF after payment.captured.                                                                |
 | `GET`, `POST /api/v1/booking/pages`                                                           | Starter has one page. Business and above are uncapped in this stub.                                     |
 | `GET`, `POST /api/v1/public/booking/:slug`                                                    | Public. A taken slot is `API-CAL-001`.                                                                  |
 | `GET`, `POST /api/v1/tasks`, `PATCH /api/v1/tasks/:id`                                        |                                                                                                         |

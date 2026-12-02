@@ -11,6 +11,7 @@
   "scripts": {
     "dev:web": "pnpm --filter @mrrokesh/frontend dev",
     "dev:api": "pnpm --filter @mrrokesh/backend dev",
+    "dev:worker": "pnpm --filter @mrrokesh/backend worker",
     "build": "pnpm -r build",
     "lint": "eslint .",
     "format": "prettier --write .",

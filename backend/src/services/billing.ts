@@ -1,11 +1,14 @@
 import crypto from 'node:crypto';
+import { existsSync } from 'node:fs';
 import type { PlanTier } from '@mrrokesh/shared';
 import { SAC_CODE, seatCap } from '../billing/entitlements';
 import { assertGstin, assertPlaceOfSupply, splitGst } from '../billing/gst';
+import { writeGstInvoicePdf } from '../billing/gst-pdf';
+import { sendPaymentReceipt } from '../billing/receipt-mail';
 import { razorpaySignature, verifyRazorpaySignature } from '../billing/razorpay';
 import { ApiError } from '../errors';
 import type { AppDeps } from '../app-deps';
-import type { BillingCycle } from '../store/types';
+import type { BillingCycle, InvoiceRecord } from '../store/types';
 import { ipPool } from '../billing/entitlements';
 import { presentInvoice, presentPlan, writeAudit, type TenantContext } from './access';
 import type { AuthMeta } from './auth';
@@ -256,7 +259,7 @@ export async function applyRazorpayWebhook(
       checkout.placeOfSupply,
     );
     const count = await deps.store.countInvoices(checkout.organizationId);
-    await deps.store.insertInvoice({
+    const invoice: InvoiceRecord = {
       id: crypto.randomUUID(),
       organizationId: checkout.organizationId,
       checkoutId: checkout.id,
@@ -269,8 +272,34 @@ export async function applyRazorpayWebhook(
       igstPaise: gst.igstPaise,
       totalPaise: gst.totalPaise,
       sacCode: SAC_CODE,
+      pdfPath: null,
       createdAt: now,
-    });
+    };
+    await deps.store.insertInvoice(invoice);
+    const org = await deps.store.findOrg(checkout.organizationId);
+    try {
+      const pdfPath = await writeGstInvoicePdf(invoice, org?.name ?? 'Customer');
+      invoice.pdfPath = pdfPath;
+      await deps.store.updateInvoicePdf(checkout.organizationId, invoice.id, pdfPath);
+    } catch {
+      // Invoice row stands even if PDF rendering fails.
+    }
+    const users = await deps.store.listUsers(checkout.organizationId);
+    const billingUser =
+      users.find((user) => user.role === 'owner') ??
+      users.find((user) => user.role === 'billing_admin') ??
+      null;
+    if (billingUser) {
+      const fromAddress = `billing@${org?.slug ?? 'rokeshcloud'}.mail.local`;
+      await sendPaymentReceipt(deps, {
+        organizationId: checkout.organizationId,
+        principalId: billingUser.id,
+        fromAddress,
+        toEmail: billingUser.email,
+        invoice,
+        orgName: org?.name ?? 'Customer',
+      });
+    }
     await writeAudit(deps.store, {
       at: now,
       organizationId: checkout.organizationId,
@@ -280,7 +309,7 @@ export async function applyRazorpayWebhook(
       targetType: 'checkout',
       targetId: checkout.id,
       ipAddress: null,
-      metadata: { tier: checkout.tier },
+      metadata: { tier: checkout.tier, pdf: Boolean(invoice.pdfPath) },
     });
     return { received: true };
   }
@@ -319,6 +348,16 @@ export async function usageSummary(deps: AppDeps, tenant: TenantContext) {
 export async function invoiceList(deps: AppDeps, tenant: TenantContext) {
   const rows = await deps.store.listInvoices(tenant.org.id);
   return rows.map(presentInvoice);
+}
+
+export async function invoicePdfPath(
+  deps: AppDeps,
+  tenant: TenantContext,
+  invoiceId: string,
+): Promise<string> {
+  const invoice = await deps.store.findInvoice(tenant.org.id, invoiceId);
+  if (!invoice?.pdfPath || !existsSync(invoice.pdfPath)) throw new ApiError('API-RES-404');
+  return invoice.pdfPath;
 }
 
 export async function planCatalog(deps: AppDeps) {

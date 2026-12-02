@@ -22,42 +22,45 @@ import {
   Video,
 } from 'lucide-react';
 import { useEffect, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom';
+import { setLocale } from '../../i18n';
 import { useSession } from '../../lib/session';
 import { Icon } from '../ui/icon';
 import { Avatar, Badge, CommandPalette } from '../ui/primitives';
 import { ThemeToggle } from '../ui/theme-toggle';
 
 const RAIL = [
-  { to: '/mail', label: 'Mail', icon: Inbox },
-  { to: '/calendar', label: 'Calendar', icon: Calendar },
-  { to: '/contacts', label: 'Contacts', icon: Users },
-  { to: '/drive', label: 'Drive', icon: HardDrive },
-  { to: '/tasks', label: 'Tasks', icon: CheckSquare },
+  { to: '/mail', labelKey: 'nav.mail', icon: Inbox },
+  { to: '/calendar', labelKey: 'nav.calendar', icon: Calendar },
+  { to: '/contacts', labelKey: 'nav.contacts', icon: Users },
+  { to: '/drive', labelKey: 'nav.drive', icon: HardDrive },
+  { to: '/tasks', labelKey: 'nav.tasks', icon: CheckSquare },
 ] as const;
 
 const ADMIN_RAIL = [
-  { to: '/admin/domains', label: 'Domains & Admin', icon: Globe },
-  { to: '/billing', label: 'Billing', icon: CreditCard },
+  { to: '/admin/domains', labelKey: 'nav.domains', icon: Globe },
+  { to: '/billing', labelKey: 'nav.billing', icon: CreditCard },
 ] as const;
 
 const MORE = [
-  { to: '/chat', label: 'Chat', icon: MessageSquare },
-  { to: '/documents', label: 'Docs', icon: FileText },
-  { to: '/meet', label: 'Meet', icon: Video },
-  { to: '/booking', label: 'Booking', icon: CalendarClock },
-  { to: '/notes', label: 'Notes', icon: StickyNote },
-  { to: '/ai', label: 'AI Studio', icon: Sparkles },
-  { to: '/privacy', label: 'Privacy', icon: Lock },
-  { to: '/campaigns', label: 'Campaigns', icon: Megaphone },
-  { to: '/admin/users', label: 'Users', icon: Users },
-  { to: '/admin/compliance', label: 'Compliance', icon: Shield },
-  { to: '/admin/partner', label: 'Partner', icon: Globe },
-  { to: '/operator', label: 'Operator', icon: Lock },
-  { to: '/docs', label: 'Help & Docs', icon: BookOpen },
+  { to: '/chat', labelKey: 'nav.chat', icon: MessageSquare },
+  { to: '/documents', labelKey: 'nav.docs', icon: FileText },
+  { to: '/meet', labelKey: 'nav.meet', icon: Video },
+  { to: '/booking', labelKey: 'nav.booking', icon: CalendarClock },
+  { to: '/notes', labelKey: 'nav.notes', icon: StickyNote },
+  { to: '/ai', labelKey: 'nav.ai', icon: Sparkles },
+  { to: '/privacy', labelKey: 'nav.privacy', icon: Lock },
+  { to: '/campaigns', labelKey: 'nav.campaigns', icon: Megaphone },
+  { to: '/admin/users', labelKey: 'nav.users', icon: Users },
+  { to: '/admin/compliance', labelKey: 'nav.compliance', icon: Shield },
+  { to: '/admin/partner', labelKey: 'nav.partner', icon: Globe },
+  { to: '/operator', labelKey: 'nav.operator', icon: Lock },
+  { to: '/docs', labelKey: 'nav.help', icon: BookOpen },
 ] as const;
 
 export function WorkspaceShell() {
+  const { t, i18n } = useTranslation();
   const { user, signOut } = useSession();
   const location = useLocation();
   const admin = location.pathname.startsWith('/admin') || location.pathname.startsWith('/operator');
@@ -77,18 +80,18 @@ export function WorkspaceShell() {
   return (
     <div className="workspace app-frame">
       <a className="skip" href="#content">
-        Skip to content
+        {t('skip')}
       </a>
       <nav className="rail" aria-label="Workspace apps">
-        <Link className="rail-brand" to="/mail" title="MR Rokesh Mail" aria-label="MR Rokesh Mail">
+        <Link className="rail-brand" to="/mail" title={t('brand')} aria-label={t('brand')}>
           <Icon icon={Mail} size={20} />
         </Link>
         {RAIL.map((item) => (
           <NavLink
             key={item.to}
             to={item.to}
-            title={item.label}
-            aria-label={item.label}
+            title={t(item.labelKey)}
+            aria-label={t(item.labelKey)}
             className={({ isActive }) => `rail-link${isActive ? ' is-active' : ''}`}
           >
             <Icon icon={item.icon} size={20} />
@@ -99,22 +102,22 @@ export function WorkspaceShell() {
           <NavLink
             key={item.to}
             to={item.to}
-            title={item.label}
-            aria-label={item.label}
+            title={t(item.labelKey)}
+            aria-label={t(item.labelKey)}
             className={({ isActive }) => `rail-link${isActive ? ' is-active' : ''}`}
           >
             <Icon icon={item.icon} size={20} />
           </NavLink>
         ))}
         <details className="rail-more">
-          <summary className="rail-link" aria-label="All apps" title="All apps">
+          <summary className="rail-link" aria-label={t('nav.more')} title={t('nav.more')}>
             <Icon icon={LayoutGrid} size={20} />
           </summary>
           <div className="rail-menu">
             {MORE.map((item) => (
               <NavLink key={item.to} to={item.to}>
                 <Icon icon={item.icon} size={16} />
-                <span>{item.label}</span>
+                <span>{t(item.labelKey)}</span>
               </NavLink>
             ))}
           </div>
@@ -138,6 +141,20 @@ export function WorkspaceShell() {
             </span>
             <kbd className="kbd">Ctrl K</kbd>
           </button>
+          <label
+            className="caption muted"
+            style={{ display: 'inline-flex', gap: 6, alignItems: 'center' }}
+          >
+            <span>{t('language')}</span>
+            <select
+              aria-label={t('language')}
+              value={i18n.language.startsWith('hi') ? 'hi' : 'en'}
+              onChange={(event) => setLocale(event.target.value === 'hi' ? 'hi' : 'en')}
+            >
+              <option value="en">English</option>
+              <option value="hi">हिन्दी</option>
+            </select>
+          </label>
           <ThemeToggle />
           <details className="account">
             <summary aria-label="Account menu">

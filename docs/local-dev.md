@@ -37,7 +37,7 @@ pnpm dev:api
 
 Health: `http://127.0.0.1:4000/api/v1/health`. The rest of the API is in `backend/openapi.yaml`. Web and mobile call `POST /api/v1/auth/sign-in` and `POST /api/v1/auth/sign-up`; `/login` and `/signup` are the same handlers. The screen list is [screens-and-apis.md](./screens-and-apis.md).
 
-The API defaults to an in-memory store, so it runs without Docker. Set `CONTROL_STORE=postgres` after the migration below. `MAIL_PLANE=http` turns on the Stalwart stub. Anything else keeps provisioning in memory.
+The API defaults to an in-memory store, so it runs without Docker. Set `CONTROL_STORE=postgres` after the migration below. `MAIL_PLANE=http` turns on the live Stalwart HTTP adapter (requires `STALWART_ADMIN_TOKEN` = admin password). Anything else keeps provisioning on the mock mail plane.
 
 Passwords use bcrypt cost 12 and an HMAC pepper. Access tokens last 15 minutes. Refresh tokens last 30 days, rotate on each use, and a reused token revokes the whole family.
 
@@ -103,3 +103,27 @@ docker compose --env-file .env -f infra/docker-compose.yml down
 ```
 
 Add `-v` only when you mean to delete the local databases.
+
+## Live cutover checklist
+
+Design: [`superpowers/specs/2026-12-03-live-pending-completion-design.md`](./superpowers/specs/2026-12-03-live-pending-completion-design.md).
+
+| Track     | Secrets / env                                                                                                                   | Verify                                                                     |
+| --------- | ------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------- |
+| A Mail    | `STALWART_ADMIN_TOKEN` = Stalwart admin **password** (not API key), `MAIL_PLANE=http`, `STALWART_API_URL=http://127.0.0.1:8081` | Signup → mailbox `syncStatus` not pending; send/list via JMAP              |
+| B Collab  | `REDIS_URL`, `LIVEKIT_*`, `COLLABORA_URL`, `COLLABORA_ADMIN_PASSWORD`                                                           | Rate limits hit Redis; Meet `adapter: livekit`; Docs `adapter: wopi`       |
+| C Billing | `RAZORPAY_WEBHOOK_SECRET` + Dashboard URL → `/api/v1/billing/webhooks/razorpay`                                                 | Captured payment → active sub + PDF under `INVOICE_PDF_DIR` + receipt mail |
+| Workers   | `REDIS_URL`, optional `LLM_API_KEY` / `LLM_API_URL`                                                                             | `pnpm --filter @mrrokesh/backend worker`; dunning/SIEM jobs process        |
+| Sync      | Stalwart reachable                                                                                                              | `/api/v1/sync/status` reports CalDAV/CardDAV URLs                          |
+| Mobile    | `FCM_SERVER_KEY` or Expo push token path                                                                                        | Device register + test push                                                |
+
+DNS (public deploy): confirm `MX`, `SPF`, `DKIM`, `DMARC`, `MTA-STS` for `rokeshcloud.com` via the DNS wizard and [dns-setup.md](./dns-setup.md). Local compose binds mail ports to loopback only.
+
+```bash
+docker compose --env-file .env -f infra/docker-compose.yml up -d
+docker compose --env-file .env -f infra/docker-compose.yml ps
+pnpm --filter @mrrokesh/backend db:migrate
+pnpm dev:api
+pnpm --filter @mrrokesh/backend worker
+pnpm dev:web
+```

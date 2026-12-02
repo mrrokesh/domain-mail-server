@@ -235,7 +235,7 @@ export interface AttackSimulation {
   id: string;
   organizationId: string;
   title: string;
-  status: 'placeholder';
+  status: 'placeholder' | 'queued';
   createdAt: string;
 }
 

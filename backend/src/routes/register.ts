@@ -42,6 +42,7 @@ import {
   applyRazorpayWebhook,
   createCheckout,
   invoiceList,
+  invoicePdfPath,
   planCatalog,
   usageSummary,
 } from '../services/billing';
@@ -767,6 +768,18 @@ export function registerApi(app: FastifyInstance): void {
     const tenant = await loadTenant(request, 'session');
     assertRole(tenant.user.role, BILLING_ROLES);
     return invoiceList(app.deps, tenant);
+  });
+
+  app.get('/api/v1/billing/invoices/:id/pdf', async (request, reply) => {
+    const tenant = await loadTenant(request, 'session');
+    assertRole(tenant.user.role, BILLING_ROLES);
+    const params = parseBody(z.object({ id: z.string().uuid() }), request.params);
+    const path = await invoicePdfPath(app.deps, tenant, params.id);
+    reply.header('content-type', 'application/pdf');
+    reply.header('content-disposition', `attachment; filename="${params.id}.pdf"`);
+    return reply.send(
+      await import('node:fs').then(({ createReadStream }) => createReadStream(path)),
+    );
   });
 
   app.post('/api/v1/billing/checkout', async (request, reply) => {

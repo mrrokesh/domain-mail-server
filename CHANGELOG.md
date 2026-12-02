@@ -4,6 +4,15 @@ All notable changes to MR Rokesh Mail are recorded here. The docs page "What's n
 
 ## [Unreleased]
 
+### Added
+
+- Live cutover spine: design spec, Lighthouse CI (warn budgets), and [`docs/runbooks/live-cutover.md`](docs/runbooks/live-cutover.md) / DNS checklist.
+- GST invoice PDF generation (PDFKit) + receipt mail after Razorpay `payment.captured`; `GET /api/v1/billing/invoices/:id/pdf`.
+- BullMQ workers (`pnpm dev:worker`) for SIEM, partner webhooks, campaigns, attack-sim, mail-import, and dunning heartbeat.
+- OpenAI-compatible LLM adapter for AI Studio when `LLM_API_KEY` is set.
+- `GET /api/v1/sync/status` for CalDAV/CardDAV/iMIP; Hindi/English workspace shell i18n; client OpenPGP key generation on Privacy.
+- Mobile push token registration (`POST /api/v1/devices/push-token`) and More → Notifications.
+
 ### Fixed
 
 - Stalwart adapter (`backend/src/mail/http-stalwart.ts`) now reads and sends mail as each mailbox owner (master-user login `owner%admin`) instead of the shared admin mailbox, so one user can no longer see or send from another user's or another organization's mail.

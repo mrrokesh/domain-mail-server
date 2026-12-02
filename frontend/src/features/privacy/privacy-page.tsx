@@ -7,6 +7,7 @@ import { ErrorNote, Field, TextArea } from '../../components/ui/field';
 import { Icon } from '../../components/ui/icon';
 import { Badge } from '../../components/ui/primitives';
 import { ApiProblem, readOrFallback, writeOrFallback } from '../../lib/api';
+import { generateClientPgpHook } from '../../lib/openpgp-client';
 import { useDocumentTitle } from '../../lib/use-document-title';
 
 const aliasSchema = z.object({
@@ -54,6 +55,7 @@ export function PrivacyPage() {
   const [fingerprint, setFingerprint] = useState('');
   const [code, setCode] = useState<ErrorCode | null>(null);
   const [keyNote, setKeyNote] = useState<string | null>(null);
+  const [generating, setGenerating] = useState(false);
 
   async function send(path: string, method: 'POST' | 'PUT', body: unknown, event?: FormEvent) {
     event?.preventDefault();
@@ -197,6 +199,26 @@ export function PrivacyPage() {
             onChange={(event) => setAddress(event.target.value)}
             required
           />
+          <button
+            type="button"
+            className="btn btn-quiet btn-sm"
+            disabled={generating || !address.trim()}
+            onClick={() => {
+              setGenerating(true);
+              void generateClientPgpHook(address.trim())
+                .then((keys) => {
+                  setPublicKey(keys.publicKeyArmored);
+                  setWrappedKey(keys.wrappedPrivateKey);
+                  setFingerprint(keys.fingerprint);
+                  setKeyNote(
+                    'Generated in-browser. The unwrapped private key never leaves this device; only the AES-wrapped blob is stored.',
+                  );
+                })
+                .finally(() => setGenerating(false));
+            }}
+          >
+            {generating ? 'Generating…' : 'Generate client key pair'}
+          </button>
           <TextArea
             label="Armored public key"
             value={publicKey}

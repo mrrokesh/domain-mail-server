@@ -1,0 +1,28 @@
+{
+  "brand": "MR Rokesh Mail",
+  "skip": "Skip to content",
+  "nav": {
+    "mail": "Mail",
+    "calendar": "Calendar",
+    "contacts": "Contacts",
+    "drive": "Drive",
+    "tasks": "Tasks",
+    "domains": "Domains & Admin",
+    "billing": "Billing",
+    "chat": "Chat",
+    "docs": "Docs",
+    "meet": "Meet",
+    "booking": "Booking",
+    "notes": "Notes",
+    "ai": "AI Studio",
+    "privacy": "Privacy",
+    "campaigns": "Campaigns",
+    "users": "Users",
+    "compliance": "Compliance",
+    "partner": "Partner",
+    "operator": "Operator",
+    "help": "Help & Docs",
+    "more": "More"
+  },
+  "language": "Language"
+}

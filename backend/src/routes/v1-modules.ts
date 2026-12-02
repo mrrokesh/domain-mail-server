@@ -1,3 +1,4 @@
+import crypto from 'node:crypto';
 import type { FastifyInstance, FastifyRequest } from 'fastify';
 import { signAccess } from '../crypto/jwt';
 import { ApiError } from '../errors';
@@ -51,6 +52,7 @@ import {
   wopiCheck,
   wopiSave,
 } from '../v1/service';
+import { syncProtocolStatus } from '../sync/status';
 
 const slugSchema = z
   .string()
@@ -78,6 +80,46 @@ function bearer(request: FastifyRequest): string {
 
 export function registerV1(app: FastifyInstance): void {
   app.get('/api/v1/plans', async () => plansForWeb());
+
+  app.get('/api/v1/sync/status', async (request) => {
+    await loadTenant(request, 'session');
+    return syncProtocolStatus();
+  });
+
+  app.post('/api/v1/devices/push-token', async (request, reply) => {
+    const tenant = await loadTenant(request, 'session');
+    const body = parseBody(
+      z.object({
+        token: z.string().trim().min(10).max(4096),
+        platform: z.enum(['ios', 'android', 'web', 'expo']),
+      }),
+      request.body,
+    );
+    await app.deps.store.upsertDevicePushToken({
+      id: crypto.randomUUID(),
+      organizationId: tenant.org.id,
+      userId: tenant.user.id,
+      platform: body.platform,
+      token: body.token,
+      createdAt: app.deps.now(),
+    });
+    return reply.code(201).send({ registered: true as const, platform: body.platform });
+  });
+
+  app.get('/api/v1/devices/push-token', async (request) => {
+    const tenant = await loadTenant(request, 'session');
+    const tokens = await app.deps.store.listDevicePushTokens(tenant.org.id, tenant.user.id);
+    return {
+      tokens: tokens.map((row) => ({
+        id: row.id,
+        platform: row.platform,
+        createdAt: row.createdAt.toISOString(),
+      })),
+      pushConfigured: Boolean(
+        (process.env.FCM_SERVER_KEY ?? '').trim() || (process.env.EXPO_ACCESS_TOKEN ?? '').trim(),
+      ),
+    };
+  });
 
   app.get('/api/v1/drive/files', async (request) => {
     const tenant = await loadTenant(request, 'session');

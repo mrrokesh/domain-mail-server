@@ -26,6 +26,7 @@ import {
   savePrivacyKey,
   saveSiem,
   searchChat,
+  sendCampaign,
   setDedicatedIp,
   setPrivacyAddon,
   unsubscribe,
@@ -306,6 +307,18 @@ export function registerV2(app: FastifyInstance): void {
     );
     const created = await createCampaign(app.deps, tenant, body, meta(request));
     return reply.code(201).send(created);
+  });
+
+  app.post('/api/v1/campaigns/:id/send', async (request) => {
+    const tenant = await loadTenant(request, 'session');
+    const params = parseBody(z.object({ id: z.string().uuid() }), request.params);
+    const body = parseBody(
+      z.object({
+        recipients: z.array(z.string().email()).min(1).max(50),
+      }),
+      request.body,
+    );
+    return sendCampaign(app.deps, tenant, params.id, body.recipients, meta(request));
   });
 
   app.get('/api/v1/public/campaigns/unsubscribe/:token', async (request) => {

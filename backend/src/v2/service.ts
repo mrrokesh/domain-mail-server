@@ -13,6 +13,8 @@ import {
 import type { AuthMeta } from '../services/auth';
 import { assertTier, maskedAliasCap } from '../v1/gates';
 import type { ChatKind } from '../v1/workspace';
+import { enqueueAttackSim, enqueueCampaignSend, enqueueSiemDispatch } from '../workers/enqueue';
+import { redisConnection } from '../workers/queues';
 
 export const CHAT_ENGINE = 'mrrokesh-chat' as const;
 
@@ -610,29 +612,52 @@ export async function saveSiem(
     ipAddress: meta.ip,
     metadata: { kind: row.kind },
   });
+  const queued = await enqueueSiemDispatch({
+    organizationId: tenant.org.id,
+    destinationId: row.id,
+    kind: row.kind,
+    target: row.target,
+    event: {
+      action: 'enterprise.siem_saved',
+      organizationId: tenant.org.id,
+      destinationId: row.id,
+      at: deps.now().toISOString(),
+    },
+  });
   return {
     id: row.id,
     kind: row.kind,
     enabled: true,
-    delivered: false as const,
-    note: 'The destination is stored. This API does not call the webhook or open a syslog socket.',
+    delivered: queued.queued,
+    transport: queued.queued ? ('queue' as const) : ('stub' as const),
+    note: queued.queued
+      ? 'Destination stored and a sample event was queued for async dispatch.'
+      : 'Destination stored. Set REDIS_URL and run the worker to dispatch SIEM events.',
   };
 }
 
-export function sampleSiem(deps: AppDeps, tenant: TenantContext, id: string) {
+export async function sampleSiem(deps: AppDeps, tenant: TenantContext, id: string) {
   assertEnterprise(tenant, 'siem');
   const row = deps.workspace.findSiem(tenant.org.id, id);
   if (!row) throw new ApiError('API-RES-404');
-  return {
-    delivered: false as const,
-    transport: 'stub' as const,
+  const event = {
+    action: 'siem.sample',
+    organizationId: tenant.org.id,
+    at: deps.now().toISOString(),
+  };
+  const queued = await enqueueSiemDispatch({
+    organizationId: tenant.org.id,
     destinationId: row.id,
     kind: row.kind,
-    event: {
-      action: 'siem.sample',
-      organizationId: tenant.org.id,
-      at: deps.now().toISOString(),
-    },
+    target: row.target,
+    event,
+  });
+  return {
+    delivered: queued.queued,
+    transport: queued.queued ? ('queue' as const) : ('stub' as const),
+    destinationId: row.id,
+    kind: row.kind,
+    event,
   };
 }
 
@@ -648,10 +673,19 @@ export async function createSimulation(
     id: crypto.randomUUID(),
     organizationId: tenant.org.id,
     title,
-    status: 'placeholder' as const,
+    status: 'queued' as const,
     createdAt: deps.now().toISOString(),
   };
   deps.workspace.addSimulation(row);
+  const fromAddress = `${tenant.user.email}`;
+  const queued = await enqueueAttackSim({
+    organizationId: tenant.org.id,
+    simulationId: row.id,
+    toEmail: tenant.user.email,
+    principalId: tenant.user.id,
+    fromAddress,
+    title,
+  });
   await writeAudit(deps.store, {
     at: deps.now(),
     organizationId: tenant.org.id,
@@ -661,13 +695,16 @@ export async function createSimulation(
     targetType: 'attack_simulation',
     targetId: row.id,
     ipAddress: meta.ip,
-    metadata: {},
+    metadata: { queued: queued.queued },
   });
   return {
     ...row,
-    emailsSent: 0,
-    sendsMail: false as const,
-    note: 'No phishing messages are sent.',
+    status: queued.queued ? ('queued' as const) : ('placeholder' as const),
+    emailsSent: queued.queued ? 1 : 0,
+    sendsMail: queued.queued,
+    note: queued.queued
+      ? 'One controlled simulation message was queued to the triggering admin only.'
+      : 'Simulation stored. Set REDIS_URL and run the worker to send the admin-only drill mail.',
   };
 }
 
@@ -789,13 +826,14 @@ function campaignView(
   },
 ) {
   const unsubscribeUrl = `${deps.config.webOrigin}/api/v1/public/campaigns/unsubscribe/${row.unsubscribeToken}`;
+  const queuedReady = Boolean(redisConnection());
   return {
     id: row.id,
     name: row.name,
     subject: row.subject,
     status: row.status,
-    sendsFromMailbox: false as const,
-    pool: 'campaign-addon-unwired' as const,
+    sendsFromMailbox: queuedReady,
+    pool: queuedReady ? ('campaign-queue' as const) : ('campaign-addon-unwired' as const),
     createdAt: row.createdAt,
     headers: {
       'List-Unsubscribe': `<${unsubscribeUrl}>`,
@@ -807,10 +845,52 @@ function campaignView(
 
 export function listCampaigns(deps: AppDeps, tenant: TenantContext) {
   assertTier(tenant, 'starter', 'campaigns');
+  const queuedReady = Boolean(redisConnection());
   return {
     product: 'campaigns-addon' as const,
-    sendsFromMailbox: false as const,
+    sendsFromMailbox: queuedReady,
     campaigns: deps.workspace.listCampaigns(tenant.org.id).map((row) => campaignView(deps, row)),
+  };
+}
+
+export async function sendCampaign(
+  deps: AppDeps,
+  tenant: TenantContext,
+  campaignId: string,
+  recipients: string[],
+  meta: AuthMeta,
+) {
+  assertWritable(tenant.subscription, deps.now());
+  assertTier(tenant, 'starter', 'campaigns');
+  const campaign = deps.workspace.listCampaigns(tenant.org.id).find((row) => row.id === campaignId);
+  if (!campaign) throw new ApiError('API-RES-404');
+  const text = `${campaign.subject}\n\nYou are receiving this campaign from MR Rokesh Mail.`;
+  const queued = await enqueueCampaignSend({
+    organizationId: tenant.org.id,
+    campaignId: campaign.id,
+    ownerUserId: tenant.user.id,
+    fromAddress: tenant.user.email,
+    to: recipients,
+    subject: campaign.subject,
+    text,
+  });
+  await writeAudit(deps.store, {
+    at: deps.now(),
+    organizationId: tenant.org.id,
+    actorUserId: tenant.user.id,
+    requestId: meta.requestId,
+    action: 'campaign.send_queued',
+    targetType: 'campaign',
+    targetId: campaign.id,
+    ipAddress: meta.ip,
+    metadata: { recipients: recipients.length, queued: queued.queued },
+  });
+  return {
+    queued: queued.queued,
+    recipients: recipients.length,
+    note: queued.queued
+      ? 'Campaign send was queued on the mail worker.'
+      : 'REDIS_URL missing; campaign was not queued.',
   };
 }
 

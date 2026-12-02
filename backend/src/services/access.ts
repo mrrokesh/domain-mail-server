@@ -278,6 +278,7 @@ export function presentInvoice(invoice: InvoiceRecord) {
     igstPaise: invoice.igstPaise,
     totalPaise: invoice.totalPaise,
     sacCode: invoice.sacCode,
+    pdfAvailable: Boolean(invoice.pdfPath),
     currency: 'INR' as const,
     createdAt: invoice.createdAt.toISOString(),
   };
