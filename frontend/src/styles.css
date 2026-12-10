@@ -188,7 +188,8 @@ input {
 }
 
 .muted {
-  color: var(--color-text-secondary);
+  /* Slightly deeper than the token so it clears 4.5:1 on tinted surfaces too. */
+  color: color-mix(in srgb, var(--color-text-secondary) 85%, var(--color-text-primary));
 }
 
 .strong {
@@ -315,6 +316,15 @@ input {
   background: color-mix(in srgb, var(--color-brand) 88%, var(--color-text-primary));
 }
 
+/* White on the dark-mode brand (#7b7bff) is only 3.4:1; deepen the fill to clear 4.5:1. */
+html[data-theme='dark'] .btn-primary {
+  background: color-mix(in srgb, var(--color-brand) 78%, #000);
+}
+
+html[data-theme='dark'] .btn-primary:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--color-brand) 68%, #000);
+}
+
 .btn-quiet {
   border-color: var(--color-border);
   background: var(--color-bg);
@@ -438,25 +448,25 @@ input {
 .badge-brand {
   border-color: color-mix(in srgb, var(--color-brand) 25%, transparent);
   background: color-mix(in srgb, var(--color-brand) 10%, var(--color-bg));
-  color: var(--color-brand);
+  color: color-mix(in srgb, var(--color-brand) 72%, var(--color-text-primary));
 }
 
 .badge-success {
   border-color: color-mix(in srgb, var(--color-success) 25%, transparent);
   background: color-mix(in srgb, var(--color-success) 10%, var(--color-bg));
-  color: var(--color-success);
+  color: color-mix(in srgb, var(--color-success) 72%, var(--color-text-primary));
 }
 
 .badge-warning {
   border-color: color-mix(in srgb, var(--color-warning) 28%, transparent);
   background: color-mix(in srgb, var(--color-warning) 12%, var(--color-bg));
-  color: var(--color-warning);
+  color: color-mix(in srgb, var(--color-warning) 72%, var(--color-text-primary));
 }
 
 .badge-danger {
   border-color: color-mix(in srgb, var(--color-danger) 25%, transparent);
   background: color-mix(in srgb, var(--color-danger) 10%, var(--color-bg));
-  color: var(--color-danger);
+  color: color-mix(in srgb, var(--color-danger) 72%, var(--color-text-primary));
 }
 
 .avatar {
@@ -470,7 +480,7 @@ input {
   font-size: 13px;
   font-weight: 600;
   background: color-mix(in srgb, var(--color-brand) 12%, var(--color-surface));
-  color: var(--color-brand);
+  color: color-mix(in srgb, var(--color-brand) 72%, var(--color-text-primary));
   border: 1px solid color-mix(in srgb, var(--color-brand) 18%, transparent);
 }
 
@@ -884,7 +894,7 @@ input {
 /* Pricing */
 .plan-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
   gap: var(--space-4);
 }
 
@@ -1513,7 +1523,7 @@ tbody tr:hover {
 
 .thread-preview {
   font-size: var(--font-size-caption);
-  color: var(--color-text-secondary);
+  color: color-mix(in srgb, var(--color-text-secondary) 85%, var(--color-text-primary));
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -2174,4 +2184,119 @@ tbody tr:hover {
   .reveal {
     animation: none;
   }
+}
+
+/* Animated logo: the M draws in once, the delivered dot pings, the flap lifts on hover. */
+.logo-glyph {
+  overflow: visible;
+}
+
+.logo-m,
+.logo-base {
+  stroke: currentColor;
+  stroke-width: 2.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.logo-base {
+  opacity: 0.45;
+}
+
+.logo-dot {
+  fill: currentColor;
+  transform-origin: 25.5px 7px;
+}
+
+.logo-ping {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.4;
+  opacity: 0;
+  transform-origin: 25.5px 7px;
+}
+
+.logo-m {
+  transform-origin: 16px 24.5px;
+  transition: transform var(--duration-fast, 150ms) var(--ease-calm, ease-out);
+}
+
+.brand:hover .logo-m {
+  transform: translateY(-1.2px);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .logo-m {
+    stroke-dasharray: 1;
+    stroke-dashoffset: 1;
+    animation: logo-draw 800ms cubic-bezier(0.65, 0, 0.35, 1) 150ms forwards;
+  }
+
+  .logo-base {
+    animation: logo-fade 500ms ease-out 100ms backwards;
+  }
+
+  .logo-dot {
+    animation: logo-pop 450ms cubic-bezier(0.34, 1.56, 0.64, 1) 850ms backwards;
+  }
+
+  .logo-ping {
+    animation: logo-ping 1100ms ease-out 1000ms 1;
+  }
+
+  .brand:hover .logo-dot {
+    animation: logo-pop 450ms cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+}
+
+@keyframes logo-draw {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes logo-fade {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes logo-pop {
+  from {
+    transform: scale(0);
+  }
+}
+
+@keyframes logo-ping {
+  0% {
+    opacity: 0.8;
+    transform: scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(2.6);
+  }
+}
+
+/* Free-plan callout under the hero buttons. */
+.free-perks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-6);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--font-size-caption);
+  font-weight: 500;
+  color: var(--color-text-secondary);
+}
+
+.free-perks li {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.free-perks svg {
+  color: var(--color-success);
 }

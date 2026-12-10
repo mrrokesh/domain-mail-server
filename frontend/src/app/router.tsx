@@ -1,41 +1,108 @@
+import { lazy } from 'react';
 import { Navigate, Route, Routes } from 'react-router-dom';
 import { AuthShell } from '../components/shell/auth-shell';
 import { MarketingShell } from '../components/shell/marketing-shell';
 import { RequireSession } from '../components/shell/require-session';
 import { WorkspaceShell } from '../components/shell/workspace-shell';
-import { BrandPage } from '../features/admin/brand-page';
-import { BookingJoinPage } from '../features/booking/booking-join-page';
-import { CompliancePage } from '../features/admin/compliance-page';
-import { EnterprisePage } from '../features/admin/enterprise-page';
-import { OperatorPage } from '../features/admin/operator-page';
-import { PartnerPage } from '../features/admin/partner-page';
-import { DnsWizardPage } from '../features/admin/dns-wizard-page';
-import { DomainsPage } from '../features/admin/domains-page';
-import { SsoPage } from '../features/admin/sso-page';
-import { UsersPage } from '../features/admin/users-page';
-import { AiPage } from '../features/ai/ai-page';
-import { CampaignsPage } from '../features/campaigns/campaigns-page';
-import { ChatPage } from '../features/chat/chat-page';
-import { BookingPage } from '../features/booking/booking-page';
-import { PublicBookingPage } from '../features/booking/public-booking-page';
-import { BillingPage } from '../features/billing/billing-page';
-import { DocumentsPage } from '../features/docs/documents-page';
-import { EditorPage } from '../features/docs/editor-page';
-import { DrivePage } from '../features/drive/drive-page';
-import { MeetPage } from '../features/meet/meet-page';
-import { PrivacyPage } from '../features/privacy/privacy-page';
-import { NotesPage, TasksPage } from '../features/tasks/tasks-page';
-import { ForgotPage } from '../features/auth/forgot-page';
-import { LoginPage } from '../features/auth/login-page';
-import { SignupPage } from '../features/auth/signup-page';
-import { CalendarPage } from '../features/calendar/calendar-page';
-import { ContactsPage } from '../features/contacts/contacts-page';
-import { MailPage } from '../features/mail/mail-page';
-import { HomePage } from '../features/marketing/home-page';
-import { PricingPage } from '../features/marketing/pricing-page';
-import { SecurityPage } from '../features/marketing/security-page';
-import { DocsPage } from '../pages/docs/docs-page';
 import { NotFoundPage } from './not-found-page';
+
+const BrandPage = lazy(() =>
+  import('../features/admin/brand-page').then((m) => ({ default: m.BrandPage })),
+);
+const BookingJoinPage = lazy(() =>
+  import('../features/booking/booking-join-page').then((m) => ({ default: m.BookingJoinPage })),
+);
+const CompliancePage = lazy(() =>
+  import('../features/admin/compliance-page').then((m) => ({ default: m.CompliancePage })),
+);
+const EnterprisePage = lazy(() =>
+  import('../features/admin/enterprise-page').then((m) => ({ default: m.EnterprisePage })),
+);
+const OperatorPage = lazy(() =>
+  import('../features/admin/operator-page').then((m) => ({ default: m.OperatorPage })),
+);
+const PartnerPage = lazy(() =>
+  import('../features/admin/partner-page').then((m) => ({ default: m.PartnerPage })),
+);
+const DnsWizardPage = lazy(() =>
+  import('../features/admin/dns-wizard-page').then((m) => ({ default: m.DnsWizardPage })),
+);
+const DomainsPage = lazy(() =>
+  import('../features/admin/domains-page').then((m) => ({ default: m.DomainsPage })),
+);
+const SsoPage = lazy(() =>
+  import('../features/admin/sso-page').then((m) => ({ default: m.SsoPage })),
+);
+const UsersPage = lazy(() =>
+  import('../features/admin/users-page').then((m) => ({ default: m.UsersPage })),
+);
+const AiPage = lazy(() => import('../features/ai/ai-page').then((m) => ({ default: m.AiPage })));
+const CampaignsPage = lazy(() =>
+  import('../features/campaigns/campaigns-page').then((m) => ({ default: m.CampaignsPage })),
+);
+const ChatPage = lazy(() =>
+  import('../features/chat/chat-page').then((m) => ({ default: m.ChatPage })),
+);
+const BookingPage = lazy(() =>
+  import('../features/booking/booking-page').then((m) => ({ default: m.BookingPage })),
+);
+const PublicBookingPage = lazy(() =>
+  import('../features/booking/public-booking-page').then((m) => ({ default: m.PublicBookingPage })),
+);
+const BillingPage = lazy(() =>
+  import('../features/billing/billing-page').then((m) => ({ default: m.BillingPage })),
+);
+const DocumentsPage = lazy(() =>
+  import('../features/docs/documents-page').then((m) => ({ default: m.DocumentsPage })),
+);
+const EditorPage = lazy(() =>
+  import('../features/docs/editor-page').then((m) => ({ default: m.EditorPage })),
+);
+const DrivePage = lazy(() =>
+  import('../features/drive/drive-page').then((m) => ({ default: m.DrivePage })),
+);
+const MeetPage = lazy(() =>
+  import('../features/meet/meet-page').then((m) => ({ default: m.MeetPage })),
+);
+const PrivacyPage = lazy(() =>
+  import('../features/privacy/privacy-page').then((m) => ({ default: m.PrivacyPage })),
+);
+const NotesPage = lazy(() =>
+  import('../features/tasks/tasks-page').then((m) => ({ default: m.NotesPage })),
+);
+const TasksPage = lazy(() =>
+  import('../features/tasks/tasks-page').then((m) => ({ default: m.TasksPage })),
+);
+const ForgotPage = lazy(() =>
+  import('../features/auth/forgot-page').then((m) => ({ default: m.ForgotPage })),
+);
+const LoginPage = lazy(() =>
+  import('../features/auth/login-page').then((m) => ({ default: m.LoginPage })),
+);
+const SignupPage = lazy(() =>
+  import('../features/auth/signup-page').then((m) => ({ default: m.SignupPage })),
+);
+const CalendarPage = lazy(() =>
+  import('../features/calendar/calendar-page').then((m) => ({ default: m.CalendarPage })),
+);
+const ContactsPage = lazy(() =>
+  import('../features/contacts/contacts-page').then((m) => ({ default: m.ContactsPage })),
+);
+const MailPage = lazy(() =>
+  import('../features/mail/mail-page').then((m) => ({ default: m.MailPage })),
+);
+const HomePage = lazy(() =>
+  import('../features/marketing/home-page').then((m) => ({ default: m.HomePage })),
+);
+const PricingPage = lazy(() =>
+  import('../features/marketing/pricing-page').then((m) => ({ default: m.PricingPage })),
+);
+const SecurityPage = lazy(() =>
+  import('../features/marketing/security-page').then((m) => ({ default: m.SecurityPage })),
+);
+const DocsPage = lazy(() =>
+  import('../pages/docs/docs-page').then((m) => ({ default: m.DocsPage })),
+);
 
 export function AppRoutes() {
   return (

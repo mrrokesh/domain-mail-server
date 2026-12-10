@@ -53,14 +53,17 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       signOut: () => {
         const token = readToken();
         if (token) {
-          void fetch('/api/v1/auth/logout', {
-            method: 'POST',
-            headers: {
-              Accept: 'application/json',
-              Authorization: `Bearer ${token}`,
+          void fetch(
+            `${(import.meta.env.BASE_URL || '/').replace(/\/?$/, '/')}api/v1/auth/logout`,
+            {
+              method: 'POST',
+              headers: {
+                Accept: 'application/json',
+                Authorization: `Bearer ${token}`,
+              },
+              credentials: 'include',
             },
-            credentials: 'include',
-          }).catch(() => undefined);
+          ).catch(() => undefined);
         }
         writeToken(null);
         sessionStorage.removeItem(USER_KEY);

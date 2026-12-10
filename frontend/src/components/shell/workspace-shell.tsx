@@ -23,7 +23,8 @@ import {
 } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Link, NavLink, Outlet, useLocation } from 'react-router-dom';
+import { Link, NavLink, useLocation } from 'react-router-dom';
+import { PageBoundary } from './page-boundary';
 import { setLocale } from '../../i18n';
 import { useSession } from '../../lib/session';
 import { Icon } from '../ui/icon';
@@ -202,7 +203,7 @@ export function WorkspaceShell() {
           </nav>
         ) : null}
         <main id="content" className="operate">
-          <Outlet />
+          <PageBoundary />
         </main>
       </div>
       <CommandPalette open={cmdOpen} onClose={() => setCmdOpen(false)} />

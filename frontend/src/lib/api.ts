@@ -3,6 +3,12 @@ import { noteSource, resetSource } from './data-source';
 
 const TOKEN_KEY = 'mrrokesh.token';
 
+/** Vite `base` so production under /domain-mail/ hits /domain-mail/api/v1. */
+function apiRoot(): string {
+  const base = import.meta.env.BASE_URL || '/';
+  return `${base.replace(/\/?$/, '/')}api/v1`;
+}
+
 export class ApiProblem extends Error {
   readonly code: ErrorCode;
   readonly httpStatus: number;
@@ -40,7 +46,7 @@ async function probe(): Promise<'up' | 'down'> {
       const controller = new AbortController();
       const timer = window.setTimeout(() => controller.abort(), 800);
       try {
-        const response = await fetch('/api/v1/health', {
+        const response = await fetch(`${apiRoot()}/health`, {
           headers: { Accept: 'application/json' },
           signal: controller.signal,
         });
@@ -68,7 +74,7 @@ async function request(path: string, init?: RequestInit, timeoutMs = 4000): Prom
     }
     const token = readToken();
     if (token) headers.set('Authorization', `Bearer ${token}`);
-    const response = await fetch(`/api/v1${path}`, {
+    const response = await fetch(`${apiRoot()}${path}`, {
       ...init,
       headers,
       signal: controller.signal,

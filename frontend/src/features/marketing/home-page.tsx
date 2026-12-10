@@ -86,7 +86,7 @@ export function HomePage() {
             </p>
             <div className="cluster">
               <Link className="btn btn-primary btn-pill" to="/signup">
-                Create workspace
+                Get 3 free mailboxes
               </Link>
               <Link className="btn btn-quiet btn-pill" to="/pricing">
                 Compare plans
@@ -95,6 +95,20 @@ export function HomePage() {
                 Read documentation
               </Link>
             </div>
+            <ul className="free-perks" aria-label="What the Free plan includes">
+              <li>
+                <CheckCircle2 size={16} aria-hidden="true" /> 3 free mailboxes
+              </li>
+              <li>
+                <CheckCircle2 size={16} aria-hidden="true" /> 10 GB per mailbox
+              </li>
+              <li>
+                <CheckCircle2 size={16} aria-hidden="true" /> Your own domain
+              </li>
+              <li>
+                <CheckCircle2 size={16} aria-hidden="true" /> No credit card
+              </li>
+            </ul>
           </div>
           <MailCapture />
         </div>
@@ -177,10 +191,10 @@ export function HomePage() {
         <div className="container card stack-6">
           <div className="spread">
             <div className="stack-3">
-              <h2 className="h2">Start free or trial Business</h2>
+              <h2 className="h2">Free for 3 mailboxes, or trial Business</h2>
               <p className="muted measure">
-                Begin with up to 5 users on Free, or launch a 30-day Business trial with shared
-                mailboxes, ActiveSync, and 50 GB seats.
+                Get 3 mailboxes with 10 GB each on Free, or launch a 30-day Business trial with
+                shared mailboxes, ActiveSync, and 50 GB seats.
               </p>
             </div>
             <div className="cluster">

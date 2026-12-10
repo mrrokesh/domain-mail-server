@@ -110,9 +110,10 @@ export function DrivePage() {
   async function download(item: DriveFile) {
     setNote(null);
     const token = readToken();
-    const response = await fetch(`/api/v1/drive/files/${item.id}/content?download=1`, {
-      headers: token ? { Authorization: `Bearer ${token}` } : {},
-    });
+    const response = await fetch(
+      `${(import.meta.env.BASE_URL || '/').replace(/\/?$/, '/')}api/v1/drive/files/${item.id}/content?download=1`,
+      { headers: token ? { Authorization: `Bearer ${token}` } : {} },
+    );
     if (!response.ok) {
       setNote(`${item.name} has metadata only and no stored file bytes.`);
       return;

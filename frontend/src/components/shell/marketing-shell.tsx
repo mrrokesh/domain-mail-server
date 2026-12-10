@@ -1,6 +1,8 @@
-import { Mail, Menu, X } from 'lucide-react';
+import { Menu, X } from 'lucide-react';
 import { useState } from 'react';
-import { Link, NavLink, Outlet } from 'react-router-dom';
+import { Link, NavLink } from 'react-router-dom';
+import { BrandMark } from '../ui/logo';
+import { PageBoundary } from './page-boundary';
 import { Icon } from '../ui/icon';
 import { ThemeToggle } from '../ui/theme-toggle';
 import { useSession } from '../../lib/session';
@@ -23,9 +25,7 @@ export function MarketingShell() {
       <header className="topbar">
         <div className="topbar-inner">
           <Link className="brand" to="/" onClick={() => setOpen(false)}>
-            <span className="brand-mark" aria-hidden="true">
-              <Icon icon={Mail} size={18} />
-            </span>
+            <BrandMark />
             <span>MR Rokesh</span>
           </Link>
           <button
@@ -66,7 +66,7 @@ export function MarketingShell() {
                   Sign in
                 </Link>
                 <Link className="btn btn-primary btn-pill btn-sm" to="/signup">
-                  Start free
+                  Get free email
                 </Link>
               </>
             )}
@@ -74,15 +74,13 @@ export function MarketingShell() {
         </div>
       </header>
       <main id="content">
-        <Outlet />
+        <PageBoundary />
       </main>
       <footer className="site-footer">
         <div className="container footer-grid">
           <div className="stack-3">
             <Link className="brand" to="/">
-              <span className="brand-mark" aria-hidden="true">
-                <Icon icon={Mail} size={18} />
-              </span>
+              <BrandMark />
               <span>MR Rokesh Mail</span>
             </Link>
             <p className="caption muted measure">

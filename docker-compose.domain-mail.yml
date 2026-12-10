@@ -1,0 +1,45 @@
+# Production deploy on vm4-mailcow next to Rock Mail + Mailcow.
+# SPA is static under /var/www/domain-mail; API listens on 127.0.0.1:4100.
+name: domain-mail
+
+services:
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    command: ['redis-server', '--requirepass', '${REDIS_PASSWORD}', '--appendonly', 'yes']
+    volumes:
+      - domain_mail_redis:/data
+    healthcheck:
+      test: ['CMD-SHELL', 'redis-cli -a "$$REDIS_PASSWORD" ping | grep -q PONG']
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    environment:
+      REDIS_PASSWORD: ${REDIS_PASSWORD}
+
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile.api
+    restart: unless-stopped
+    ports:
+      - '127.0.0.1:4100:4100'
+    extra_hosts:
+      - 'mail.rokeshcloud.com:host-gateway'
+    env_file:
+      - .env.production
+    environment:
+      API_HOST: 0.0.0.0
+      API_PORT: 4100
+      REDIS_URL: redis://:${REDIS_PASSWORD}@redis:6379
+    depends_on:
+      redis:
+        condition: service_healthy
+    volumes:
+      - domain_mail_drive:/app/backend/data/drive
+      - domain_mail_invoices:/app/backend/data/invoices
+
+volumes:
+  domain_mail_redis:
+  domain_mail_drive:
+  domain_mail_invoices:

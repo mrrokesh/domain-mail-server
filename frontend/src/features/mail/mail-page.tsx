@@ -482,9 +482,10 @@ export function MailPage() {
   async function onDownloadEml() {
     if (!selected) return;
     const token = readToken();
-    const res = await fetch(`/api/v1/mail/messages/${selected.id}/eml`, {
-      headers: token ? { Authorization: `Bearer ${token}` } : {},
-    });
+    const res = await fetch(
+      `${(import.meta.env.BASE_URL || '/').replace(/\/?$/, '/')}api/v1/mail/messages/${selected.id}/eml`,
+      { headers: token ? { Authorization: `Bearer ${token}` } : {} },
+    );
     if (!res.ok) return;
     const blob = await res.blob();
     const url = URL.createObjectURL(blob);

@@ -21,9 +21,10 @@ export function useLoginBrand() {
     queryKey: ['public-brand', host],
     queryFn: async () => {
       try {
-        const response = await fetch(`/api/v1/public/brand?host=${encodeURIComponent(host)}`, {
-          headers: { Accept: 'application/json' },
-        });
+        const response = await fetch(
+          `${(import.meta.env.BASE_URL || '/').replace(/\/?$/, '/')}api/v1/public/brand?host=${encodeURIComponent(host)}`,
+          { headers: { Accept: 'application/json' } },
+        );
         if (!response.ok) return fallback;
         const parsed = brandSchema.safeParse(await response.json());
         return parsed.success ? parsed.data : fallback;

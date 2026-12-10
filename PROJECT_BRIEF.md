@@ -135,7 +135,7 @@ D. Tasks and Notes
 66. Task sync over CalDAV (VTODO). S+ v1
 
 E. Drive
-67. Personal drive storage [F shares the 5 GB account quota, S 5 GB, B 50 GB, BP 1 TB, E 5 TB pooled]. F+ v1
+67. Personal drive storage [F shares the 10 GB mailbox quota, S 5 GB, B 50 GB, BP 1 TB, E 5 TB pooled]. F+ v1
 68. Upload size per file [F 250 MB, S 1 GB, B 5 GB, BP and E 10 GB]. v1
 69. Share links with password, expiry, download limit and view-only mode. S+ v1
 70. Team (shared) folders with owner, editor and viewer roles. B+ v1
@@ -324,9 +324,9 @@ TIERS (proposed; prices in INR per user per month, including 18% GST)
 |---|---|---|---|---|---|---|
 | Annual plan, billed monthly | 0 | 69 | 149 | 349 | from 699 (contract) | 99 |
 | Month-to-month | 0 | 85 | 179 | 419 | n/a | 119 |
-| Users | up to 5 | up to 300 self-serve | up to 300 self-serve | up to 300 self-serve | unlimited | per user |
-| Mail storage | 5 GB (mail + drive) | 15 GB | 50 GB | 100 GB + auto-expanding archive to 1.5 TB | 100 GB + 1.5 TB archive | n/a |
-| Drive | shared 5 GB | 5 GB | 50 GB | 1 TB | 5 TB pooled | n/a |
+| Users | up to 3 | up to 300 self-serve | up to 300 self-serve | up to 300 self-serve | unlimited | per user |
+| Mail storage | 10 GB (mail + drive) | 15 GB | 50 GB | 100 GB + auto-expanding archive to 1.5 TB | 100 GB + 1.5 TB archive | n/a |
+| Drive | shared 10 GB | 5 GB | 50 GB | 1 TB | 5 TB pooled | n/a |
 | Native attachment | 25 MB | 50 MB | 100 MB | 150 MB | 150 MB | n/a |
 | Large-file link | none | 1 GB | 5 GB | 10 GB | 10 GB | n/a |
 | Messages sent per day | 100 | 500 | 2,000 | 2,000 | custom | n/a |

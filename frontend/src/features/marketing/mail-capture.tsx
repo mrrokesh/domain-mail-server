@@ -211,7 +211,7 @@ export function MailCapture() {
                 <Icon icon={Trash2} size={16} />
               </div>
             </div>
-            <h3 className="h3">{current.subject}</h3>
+            <p className="h3">{current.subject}</p>
             <div className="stack-3">
               {current.body.map((line) => (
                 <p key={line} className="caption measure">
@@ -227,7 +227,7 @@ export function MailCapture() {
         <div className="read">
           <div className="spread">
             <div>
-              <h3 className="h3">northwind.example</h3>
+              <p className="h3">northwind.example</p>
               <p className="caption muted">Live DNS authentication and transport security checks</p>
             </div>
             <Badge tone="success">
@@ -266,7 +266,7 @@ export function MailCapture() {
         <div className="read">
           <div className="spread">
             <div>
-              <h3 className="h3">November 2026</h3>
+              <p className="h3">November 2026</p>
               <p className="caption muted">
                 Shared team calendars, room booking, and India holidays
               </p>

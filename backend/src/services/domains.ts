@@ -137,6 +137,11 @@ export async function createDomain(
     createdAt: now,
   });
   if (inserted === 'duplicate') throw new ApiError('API-DNS-007');
+  const sync = await deps.mail.ensureTenant({
+    organizationId: tenant.org.id,
+    stalwartTenantId: tenant.org.stalwartTenantId,
+    name: domainName,
+  });
   await writeAudit(deps.store, {
     at: now,
     organizationId: tenant.org.id,
@@ -146,7 +151,7 @@ export async function createDomain(
     targetType: 'domain',
     targetId: domain.id,
     ipAddress: meta.ip,
-    metadata: { domainName },
+    metadata: { domainName, syncStatus: sync.syncStatus },
   });
   const key = await activeDkim(deps, tenant.org.id, domain.id);
   if (!key) throw new ApiError('API-SRV-500');

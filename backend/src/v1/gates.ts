@@ -32,7 +32,8 @@ export function driveUploadLimit(tier: PlanTier): number {
 }
 
 export function driveStorageLimit(tier: PlanTier): number {
-  if (tier === 'free' || tier === 'starter') return 5 * GB;
+  if (tier === 'free') return 10 * GB;
+  if (tier === 'starter') return 5 * GB;
   if (tier === 'business') return 50 * GB;
   if (tier === 'business_plus') return 1024 * GB;
   return 5 * 1024 * GB;
@@ -73,7 +74,12 @@ export function aiDailyCap(tier: PlanTier): number {
 const PLAN_COPY: Record<PlanTier, { summary: string; highlights: string[] }> = {
   free: {
     summary: 'For a small team that uses the web and mobile apps.',
-    highlights: ['Up to 5 people', '5 GB for mail and drive', '1 domain', 'Web and the mobile app'],
+    highlights: [
+      '3 free mailboxes',
+      '10 GB per mailbox for mail and drive',
+      '1 domain',
+      'Web and the mobile app',
+    ],
   },
   starter: {
     summary: 'For a company that also wants desktop mail clients.',

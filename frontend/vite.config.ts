@@ -11,7 +11,10 @@ export default defineConfig(({ mode }) => {
     env.VITE_API_TARGET ||
     (env.API_PORT ? `http://127.0.0.1:${env.API_PORT}` : 'http://127.0.0.1:4000');
 
+  const base = env.VITE_BASE_PATH || '/';
+
   return {
+    base,
     plugins: [react()],
     resolve: {
       alias: [

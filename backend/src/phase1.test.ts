@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { utcDay } from './billing/entitlements';
+import { PLAN_CATALOG, quotaBytes, seatCap, utcDay } from './billing/entitlements';
 import { razorpaySignature } from './billing/razorpay';
 import { testConfig, type AppConfig } from './config';
 import { totpCode } from './crypto/totp';
@@ -9,6 +9,7 @@ import { HttpStalwartPlane } from './mail/http-stalwart';
 import { MockMailPlane } from './mail/mock-plane';
 import { buildServer, type BuildOptions } from './server';
 import { MemoryStore } from './store/memory';
+import { driveStorageLimit } from './v1/gates';
 
 let serial = 0;
 function nid(prefix: string): string {
@@ -731,7 +732,7 @@ test('razorpay stub, gst split, and paid entitlements', async () => {
   await ctx.app.close();
 });
 
-test('helpdesk cannot delete a user and seats stop at the free cap', async () => {
+test('helpdesk cannot delete a user and the third seat is the last on Free', async () => {
   const ctx = makeApp();
   const created = await signup(ctx.app);
   const account = created.account as Account;
@@ -772,20 +773,6 @@ test('helpdesk cannot delete a user and seats stop at the free cap', async () =>
     headers: bearer(helpToken),
   });
   assert.equal((removed.json() as { code: string }).code, 'API-AUTH-003');
-  for (let index = 0; index < 2; index += 1) {
-    const extra = await ctx.app.inject({
-      method: 'POST',
-      url: '/api/v1/users',
-      headers: bearer(account.accessToken),
-      payload: {
-        email: `${nid('seat')}@example.com`,
-        fullName: 'Seat',
-        password: 'correct-horse',
-        role: 'member',
-      },
-    });
-    assert.equal(extra.statusCode, 201, extra.body);
-  }
   const overflow = await ctx.app.inject({
     method: 'POST',
     url: '/api/v1/users',
@@ -988,4 +975,13 @@ test('reserveSend enforces the counters it is given', async () => {
   const second = await store.reserveSend({ ...base, minute: '2026-11-26T00:01' });
   assert.equal(second.ok, false);
   if (!second.ok) assert.equal(second.reason, 'messages');
+});
+
+test('Free plan is 3 mailboxes with 10 GB each', () => {
+  const free = PLAN_CATALOG.free.entitlements;
+  assert.equal(free.maxUsers, 3);
+  assert.equal(free.storageGbPerSeat, 10);
+  assert.equal(quotaBytes(free.storageGbPerSeat), 10 * 1024 * 1024 * 1024);
+  assert.equal(seatCap(free, 100), 3);
+  assert.equal(driveStorageLimit('free'), 10 * 1024 * 1024 * 1024);
 });

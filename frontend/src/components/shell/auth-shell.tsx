@@ -1,7 +1,7 @@
-import { Mail } from 'lucide-react';
-import { Link, Outlet } from 'react-router-dom';
+import { Link } from 'react-router-dom';
+import { BrandMark } from '../ui/logo';
+import { PageBoundary } from './page-boundary';
 import { useLoginBrand } from '../../features/auth/use-brand';
-import { Icon } from '../ui/icon';
 import { ThemeToggle } from '../ui/theme-toggle';
 
 export function AuthShell() {
@@ -17,9 +17,7 @@ export function AuthShell() {
             {brand.logoUrl ? (
               <img className="brand-logo" src={brand.logoUrl} alt="" referrerPolicy="no-referrer" />
             ) : (
-              <span className="brand-mark" aria-hidden="true">
-                <Icon icon={Mail} size={18} />
-              </span>
+              <BrandMark />
             )}
             <span>{brand.productName}</span>
           </Link>
@@ -30,7 +28,7 @@ export function AuthShell() {
       </header>
       <main id="content" className="auth-main">
         <div className="auth-card">
-          <Outlet />
+          <PageBoundary reserve="21rem" />
         </div>
       </main>
     </div>
