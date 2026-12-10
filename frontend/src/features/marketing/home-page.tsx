@@ -100,7 +100,7 @@ export function HomePage() {
                 <CheckCircle2 size={16} aria-hidden="true" /> 3 free mailboxes
               </li>
               <li>
-                <CheckCircle2 size={16} aria-hidden="true" /> 10 GB per mailbox
+                <CheckCircle2 size={16} aria-hidden="true" /> 5 GB per mailbox
               </li>
               <li>
                 <CheckCircle2 size={16} aria-hidden="true" /> Your own domain
@@ -193,7 +193,7 @@ export function HomePage() {
             <div className="stack-3">
               <h2 className="h2">Free for 3 mailboxes, or trial Business</h2>
               <p className="muted measure">
-                Get 3 mailboxes with 10 GB each on Free, or launch a 30-day Business trial with
+                Get 3 mailboxes with 5 GB each on Free, or launch a 30-day Business trial with
                 shared mailboxes, ActiveSync, and 50 GB seats.
               </p>
             </div>

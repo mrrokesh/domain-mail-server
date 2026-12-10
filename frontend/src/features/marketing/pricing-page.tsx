@@ -26,7 +26,7 @@ const LIMITS: { label: string; values: Record<PlanTier, string> }[] = [
   {
     label: 'Mail storage per seat',
     values: {
-      free: '10 GB per mailbox',
+      free: '5 GB per mailbox',
       starter: '15 GB',
       business: '50 GB',
       business_plus: '100 GB',
@@ -36,7 +36,7 @@ const LIMITS: { label: string; values: Record<PlanTier, string> }[] = [
   {
     label: 'Drive storage',
     values: {
-      free: 'Shared 10 GB',
+      free: 'Shared 5 GB',
       starter: '5 GB',
       business: '50 GB',
       business_plus: '1 TB',
@@ -202,7 +202,7 @@ export function PricingPage() {
                     {unit === null
                       ? 'Annual contract · custom SLA'
                       : unit === 0
-                        ? '3 mailboxes free · 10 GB each'
+                        ? '3 mailboxes free · 5 GB each'
                         : `per user / month${estimate ? ` · ${estimate} for ${seats} seats` : ''}`}
                   </p>
                 </div>

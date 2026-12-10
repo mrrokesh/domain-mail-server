@@ -82,7 +82,7 @@ export const PLAN_CATALOG: Record<
     isStoragePooled: false,
     entitlements: limits({
       maxUsers: 3,
-      storageGbPerSeat: 10,
+      storageGbPerSeat: 5,
       maxDomains: 1,
       maxAliasesPerBox: 5,
       maxSharedMailboxes: 0,

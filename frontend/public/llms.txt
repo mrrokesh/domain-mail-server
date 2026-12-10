@@ -1,6 +1,6 @@
 # MR Rokesh Mail
 
-> Business email, calendar, contacts and Drive on your own domain, hosted in India with GST-inclusive rupee pricing. The Free plan includes 3 mailboxes with 10 GB each.
+> Business email, calendar, contacts and Drive on your own domain, hosted in India with GST-inclusive rupee pricing. The Free plan includes 3 mailboxes with 5 GB each.
 
 ## Pages
 

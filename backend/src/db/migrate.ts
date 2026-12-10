@@ -26,6 +26,7 @@ const files = [
   '0006_invoice_pdf_and_devices.sql',
   '0007_device_tokens_per_org.sql',
   '0008_free_plan_10gb.sql',
+  '0009_free_plan_back_to_5gb.sql',
 ];
 for (const name of files) {
   const seen = await sql`select id from schema_migrations where id = ${name}`;

@@ -456,7 +456,7 @@ export const MOCK_PLANS: PlanCatalog = {
       summary: 'For a small team that uses the web and mobile apps.',
       highlights: [
         '3 free mailboxes',
-        '10 GB per mailbox for mail and drive',
+        '5 GB per mailbox for mail and drive',
         '1 domain',
         'Web and the mobile app',
       ],

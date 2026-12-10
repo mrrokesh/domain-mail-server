@@ -977,11 +977,11 @@ test('reserveSend enforces the counters it is given', async () => {
   if (!second.ok) assert.equal(second.reason, 'messages');
 });
 
-test('Free plan is 3 mailboxes with 10 GB each', () => {
+test('Free plan is 3 mailboxes with 5 GB each', () => {
   const free = PLAN_CATALOG.free.entitlements;
   assert.equal(free.maxUsers, 3);
-  assert.equal(free.storageGbPerSeat, 10);
-  assert.equal(quotaBytes(free.storageGbPerSeat), 10 * 1024 * 1024 * 1024);
+  assert.equal(free.storageGbPerSeat, 5);
+  assert.equal(quotaBytes(free.storageGbPerSeat), 5 * 1024 * 1024 * 1024);
   assert.equal(seatCap(free, 100), 3);
-  assert.equal(driveStorageLimit('free'), 10 * 1024 * 1024 * 1024);
+  assert.equal(driveStorageLimit('free'), 5 * 1024 * 1024 * 1024);
 });
