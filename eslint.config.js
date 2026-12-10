@@ -54,7 +54,13 @@ export default tseslint.config(
     },
   },
   {
-    files: ['backend/**/*.ts', 'packages/shared/**/*.ts', 'eslint.config.js', 'prettier.config.js'],
+    files: [
+      'backend/**/*.ts',
+      'packages/shared/**/*.ts',
+      'scripts/**/*.{js,mjs}',
+      'eslint.config.js',
+      'prettier.config.js',
+    ],
     languageOptions: {
       globals: globals.node,
     },
