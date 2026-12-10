@@ -35,6 +35,7 @@ All notable changes to MR Rokesh Mail are recorded here. The docs page "What's n
 - Invoice PDFs show amounts as `INR 1,23,456.00`; the built-in PDF font has no rupee sign, so `₹` printed as a broken character.
 - Payment receipts are sent from `BILLING_FROM_ADDRESS` (a real mailbox on the mail engine) instead of a made-up `billing@<org>.mail.local` address; without it, receipts are skipped and the audit log says so.
 - Attack simulations go from and to the admin's own mailbox, not the login email.
+- The default GST supplier state code is now `33` (Tamil Nadu) instead of `29` (Karnataka).
 - Mail import and dunning workers no longer report success: import returns `not_available` (enable with `MAIL_IMPORT_ENABLED=1` once built) and dunning reports `scanned: false`.
 - Signup no longer creates a stray `rokeshcloud.com` domain in Stalwart from the organization name.
 
