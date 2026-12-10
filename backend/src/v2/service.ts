@@ -11,6 +11,7 @@ import {
   type TenantContext,
 } from '../services/access';
 import type { AuthMeta } from '../services/auth';
+import { prepareBulkSend } from '../services/mail';
 import { assertTier, maskedAliasCap } from '../v1/gates';
 import type { ChatKind } from '../v1/workspace';
 import { enqueueAttackSim, enqueueCampaignSend, enqueueSiemDispatch } from '../workers/enqueue';
@@ -632,7 +633,7 @@ export async function saveSiem(
     transport: queued.queued ? ('queue' as const) : ('stub' as const),
     note: queued.queued
       ? 'Destination stored and a sample event was queued for async dispatch.'
-      : 'Destination stored. Set REDIS_URL and run the worker to dispatch SIEM events.',
+      : 'Destination stored. Set REDIS_URL and SIEM_SIGNING_SECRET and run the worker to dispatch SIEM events.',
   };
 }
 
@@ -860,17 +861,40 @@ export async function sendCampaign(
   recipients: string[],
   meta: AuthMeta,
 ) {
-  assertWritable(tenant.subscription, deps.now());
   assertTier(tenant, 'starter', 'campaigns');
   const campaign = deps.workspace.listCampaigns(tenant.org.id).find((row) => row.id === campaignId);
   if (!campaign) throw new ApiError('API-RES-404');
-  const text = `${campaign.subject}\n\nYou are receiving this campaign from MR Rokesh Mail.`;
+  const admin = tenant.user.role === 'owner' || tenant.user.role === 'user_admin';
+  if (campaign.ownerUserId !== tenant.user.id && !admin) throw new ApiError('API-AUTH-003');
+  const unique = [...new Set(recipients.map((email) => email.trim().toLowerCase()))];
+  const allowed = unique.filter((email) => !deps.workspace.findSuppression(tenant.org.id, email));
+  const skipped = unique.length - allowed.length;
+  if (allowed.length === 0) {
+    return {
+      queued: false,
+      recipients: 0,
+      skippedUnsubscribed: skipped,
+      note: 'Every recipient has unsubscribed.',
+    };
+  }
+  if (!redisConnection()) {
+    return {
+      queued: false,
+      recipients: allowed.length,
+      skippedUnsubscribed: skipped,
+      note: 'REDIS_URL missing; campaign was not queued.',
+    };
+  }
+  // Same limits as a normal send; throws before anything is queued.
+  const mailbox = await prepareBulkSend(deps, tenant, allowed);
+  const unsubscribeUrl = `${deps.config.webOrigin}/api/v1/public/campaigns/unsubscribe/${campaign.unsubscribeToken}`;
+  const text = `${campaign.subject}\n\nYou are receiving this from ${tenant.org.name}.\nUnsubscribe: ${unsubscribeUrl}`;
   const queued = await enqueueCampaignSend({
     organizationId: tenant.org.id,
     campaignId: campaign.id,
-    ownerUserId: tenant.user.id,
-    fromAddress: tenant.user.email,
-    to: recipients,
+    ownerUserId: mailbox.stalwartPrincipalId,
+    fromAddress: mailbox.address,
+    to: allowed,
     subject: campaign.subject,
     text,
   });
@@ -883,11 +907,12 @@ export async function sendCampaign(
     targetType: 'campaign',
     targetId: campaign.id,
     ipAddress: meta.ip,
-    metadata: { recipients: recipients.length, queued: queued.queued },
+    metadata: { recipients: allowed.length, skipped, queued: queued.queued },
   });
   return {
     queued: queued.queued,
-    recipients: recipients.length,
+    recipients: allowed.length,
+    skippedUnsubscribed: skipped,
     note: queued.queued
       ? 'Campaign send was queued on the mail worker.'
       : 'REDIS_URL missing; campaign was not queued.',

@@ -8,6 +8,8 @@ export async function enqueueSiemDispatch(job: {
   target: string;
   event: Record<string, unknown>;
 }): Promise<{ queued: boolean }> {
+  // Unsigned events cannot be trusted by the receiver, so nothing is sent without a secret.
+  if (!siemSigningSecret()) return { queued: false };
   const queue = createQueue(QUEUE.siem);
   if (!queue) return { queued: false };
   await queue.add('dispatch', job, {
@@ -85,6 +87,11 @@ export async function enqueueAttackSim(job: {
   await queue.add('send-one', job, { removeOnComplete: 20, attempts: 1 });
   await queue.close();
   return { queued: true };
+}
+
+export function siemSigningSecret(): string | null {
+  const secret = process.env.SIEM_SIGNING_SECRET?.trim() ?? '';
+  return secret.length >= 16 && !secret.includes('CHANGE_ME') ? secret : null;
 }
 
 export function signBody(secret: string, body: string): string {

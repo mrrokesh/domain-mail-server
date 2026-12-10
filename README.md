@@ -76,14 +76,14 @@ pnpm dev:web        # Start Vite dev server
 
 ## Pending / External Infrastructure
 
-| Area                                  | Status / Next Step                                                                                                                                                                                             |
-| ------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Mail Transport & DNS**              | Code path live (`MAIL_PLANE=http` + Stalwart admin **password**). Set `STALWART_ADMIN_TOKEN` from the wizard, smoke send/recv, then public DNS via [`docs/dns-live-checklist.md`](docs/dns-live-checklist.md). |
-| **Collaboration & Cache**             | Redis / LiveKit / Collabora wired when env is set (`adapter` flips off stubs). Keep compose up; confirm Meet `livekit` and Docs `wopi`.                                                                        |
-| **Razorpay Webhooks & Notifications** | Webhook activates sub + GST PDF (`INVOICE_PDF_DIR`) + receipt mail. Set real `RAZORPAY_WEBHOOK_SECRET` in Dashboard → `/api/v1/billing/webhooks/razorpay`.                                                     |
-| **Background Workers & AI**           | `pnpm dev:worker` (BullMQ). LLM when `LLM_API_KEY` set; SIEM/campaigns/attack-sim queue when Redis is up. OAuth import stays `pending_oauth` until client IDs exist.                                           |
-| **Sync Protocols & Localization**     | `GET /api/v1/sync/status` exposes CalDAV/CardDAV/iMIP. ActiveSync/EWS deferred on Community. Hindi shell via workspace language switcher.                                                                      |
-| **Expo Mobile (`mobile/`)**           | Push token register (`/api/v1/devices/push-token`) + More → Notifications. Emulator visual pass and production FCM/APNs certs still operator-owned.                                                            |
+| Area                                  | Status / Next Step                                                                                                                                                                                                                              |
+| ------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Mail Transport & DNS**              | Code path live (`MAIL_PLANE=http` + Stalwart admin **password**). Set `STALWART_ADMIN_TOKEN` from the wizard, smoke send/recv, then public DNS via [`docs/dns-live-checklist.md`](docs/dns-live-checklist.md).                                  |
+| **Collaboration & Cache**             | Redis / LiveKit / Collabora wired when env is set (`adapter` flips off stubs). Keep compose up; confirm Meet `livekit` and Docs `wopi`.                                                                                                         |
+| **Razorpay Webhooks & Notifications** | Webhook activates sub + GST PDF (`INVOICE_PDF_DIR`) + receipt mail. Set real `RAZORPAY_WEBHOOK_SECRET` in Dashboard → `/api/v1/billing/webhooks/razorpay`.                                                                                      |
+| **Background Workers & AI**           | `pnpm dev:worker` (BullMQ). LLM when `LLM_API_KEY` set; SIEM/campaigns/attack-sim queue when Redis is up (SIEM also needs `SIEM_SIGNING_SECRET`; webhook URLs must be public https). OAuth import stays `pending_oauth` until client IDs exist. |
+| **Sync Protocols & Localization**     | `GET /api/v1/sync/status` exposes CalDAV/CardDAV/iMIP. ActiveSync/EWS deferred on Community. Hindi shell via workspace language switcher.                                                                                                       |
+| **Expo Mobile (`mobile/`)**           | Push token register (`/api/v1/devices/push-token`) + More → Notifications. Emulator visual pass and production FCM/APNs certs still operator-owned.                                                                                             |
 
 ---
 

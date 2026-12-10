@@ -3,7 +3,8 @@ import { loadEnvFile } from '../config';
 import { MockMailPlane } from '../mail/mock-plane';
 import { HttpStalwartPlane } from '../mail/http-stalwart';
 import type { MailPlane } from '../mail/plane';
-import { signBody } from './enqueue';
+import { assertPublicHttpsUrl } from '../net/safe-url';
+import { siemSigningSecret, signBody } from './enqueue';
 
 loadEnvFile();
 
@@ -29,17 +30,10 @@ export async function processSiem(job: Job): Promise<{ delivered: boolean }> {
   if (data.kind !== 'webhook') {
     return { delivered: false };
   }
+  const secret = siemSigningSecret();
+  if (!secret) return { delivered: false };
   const body = JSON.stringify(data.event);
-  const secret = process.env.SIEM_SIGNING_SECRET?.trim() || data.organizationId;
-  const response = await fetch(data.target, {
-    method: 'POST',
-    headers: {
-      'content-type': 'application/json',
-      'x-mr-signature': signBody(secret, body),
-    },
-    body,
-  });
-  return { delivered: response.ok };
+  return postSigned(data.target, body, signBody(secret, body));
 }
 
 export async function processPartner(job: Job): Promise<{ delivered: boolean }> {
@@ -49,15 +43,34 @@ export async function processPartner(job: Job): Promise<{ delivered: boolean }> 
     payload: Record<string, unknown>;
   };
   const body = JSON.stringify(data.payload);
-  const response = await fetch(data.url, {
-    method: 'POST',
-    headers: {
-      'content-type': 'application/json',
-      'x-mr-signature': signBody(data.signingSecret, body),
-    },
-    body,
-  });
-  return { delivered: response.ok };
+  return postSigned(data.url, body, signBody(data.signingSecret, body));
+}
+
+/**
+ * Posts to a customer URL only after checking it still resolves to a public
+ * address. Redirects are not followed, so a public URL cannot bounce the call
+ * to an internal one.
+ */
+export async function postSigned(
+  target: string,
+  body: string,
+  signature: string,
+  fetchImpl: typeof fetch = fetch,
+  resolve?: (host: string) => Promise<{ address: string }[]>,
+): Promise<{ delivered: boolean }> {
+  try {
+    const url = await assertPublicHttpsUrl(target, resolve);
+    const response = await fetchImpl(url, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', 'x-mr-signature': signature },
+      body,
+      redirect: 'manual',
+      signal: AbortSignal.timeout(10000),
+    });
+    return { delivered: response.ok };
+  } catch {
+    return { delivered: false };
+  }
 }
 
 export async function processCampaign(job: Job): Promise<{ sent: number }> {

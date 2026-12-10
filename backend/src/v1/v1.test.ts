@@ -212,6 +212,19 @@ test('starter gates meet, booking, share links, and AI', async () => {
     payload: { start: slot, name: 'Kavya', email: 'kavya@client.example' },
   });
   assert.equal(booked.statusCode, 201, booked.body);
+  const secondSlot = (published.json() as { slots: string[] }).slots[1];
+  assert.ok(secondSlot);
+  const other = await ctx.app.inject({
+    method: 'POST',
+    url: `/api/v1/public/booking/${slug}`,
+    payload: { start: secondSlot, name: 'Meera', email: 'meera@client.example' },
+  });
+  assert.equal(other.statusCode, 201, other.body);
+  const first = booked.json() as { id: string; token: string };
+  const later = other.json() as { id: string; token: string };
+  // Each booking gets its own meeting room, so two guests never share a call.
+  assert.notEqual(first.token, later.token);
+  assert.match(first.token, new RegExp(`booking-${first.id}$`));
   const clash = await ctx.app.inject({
     method: 'POST',
     url: `/api/v1/public/booking/${slug}`,

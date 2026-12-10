@@ -7,7 +7,7 @@ import { ErrorNote, Field, TextArea } from '../../components/ui/field';
 import { Icon } from '../../components/ui/icon';
 import { Badge } from '../../components/ui/primitives';
 import { ApiProblem, readOrFallback, writeOrFallback } from '../../lib/api';
-import { generateClientPgpHook } from '../../lib/openpgp-client';
+import { MIN_PASSPHRASE_LENGTH, generateClientPgpHook } from '../../lib/openpgp-client';
 import { useDocumentTitle } from '../../lib/use-document-title';
 
 const aliasSchema = z.object({
@@ -56,6 +56,7 @@ export function PrivacyPage() {
   const [code, setCode] = useState<ErrorCode | null>(null);
   const [keyNote, setKeyNote] = useState<string | null>(null);
   const [generating, setGenerating] = useState(false);
+  const [passphrase, setPassphrase] = useState('');
 
   async function send(path: string, method: 'POST' | 'PUT', body: unknown, event?: FormEvent) {
     event?.preventDefault();
@@ -190,7 +191,7 @@ export function PrivacyPage() {
         >
           <div className="cluster-2">
             <Icon icon={KeyRound} size={18} />
-            <h2 className="h3">Zero-access OpenPGP key hook</h2>
+            <h2 className="h3">Zero-access key hook</h2>
           </div>
           <Field
             label="Mailbox address"
@@ -199,20 +200,35 @@ export function PrivacyPage() {
             onChange={(event) => setAddress(event.target.value)}
             required
           />
+          <Field
+            label={`Key passphrase (at least ${MIN_PASSPHRASE_LENGTH} characters)`}
+            type="password"
+            autoComplete="new-password"
+            value={passphrase}
+            onChange={(event) => setPassphrase(event.target.value)}
+          />
+          <p className="caption muted">
+            The passphrase locks your private key in this browser. It is never sent to us, and we
+            cannot recover it. If you lose it, the key cannot be opened.
+          </p>
           <button
             type="button"
             className="btn btn-quiet btn-sm"
-            disabled={generating || !address.trim()}
+            disabled={generating || !address.trim() || passphrase.length < MIN_PASSPHRASE_LENGTH}
             onClick={() => {
               setGenerating(true);
-              void generateClientPgpHook(address.trim())
+              void generateClientPgpHook(address.trim(), passphrase)
                 .then((keys) => {
                   setPublicKey(keys.publicKeyArmored);
                   setWrappedKey(keys.wrappedPrivateKey);
                   setFingerprint(keys.fingerprint);
+                  setPassphrase('');
                   setKeyNote(
-                    'Generated in-browser. The unwrapped private key never leaves this device; only the AES-wrapped blob is stored.',
+                    'Generated in this browser. The private key is locked with your passphrase before it is stored; without the passphrase nobody, including us, can open it.',
                   );
+                })
+                .catch((error: unknown) => {
+                  setKeyNote(error instanceof Error ? error.message : 'Key generation failed.');
                 })
                 .finally(() => setGenerating(false));
             }}

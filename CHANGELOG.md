@@ -4,6 +4,13 @@ All notable changes to MR Rokesh Mail are recorded here. The docs page "What's n
 
 ## [Unreleased]
 
+### Security
+
+- Campaign sends (`POST /api/v1/campaigns/:id/send`) now follow the normal sending rules: campaign owner or admin only, sending-paused block, verified domain with SPF and DKIM, daily/per-minute/external counters (each recipient counts as one message), unsubscribed addresses skipped, and an unsubscribe link in every message. Mail goes from the sender's own mailbox.
+- Each booking gets its own meeting room (`booking-<bookingId>`); guests of different bookings no longer share one call. Guest tokens cannot create rooms.
+- SIEM and partner webhook URLs must be public `https` addresses (no localhost, private, link-local or metadata IPs, no login in the URL, standard port). The worker re-checks DNS before each call and never follows redirects. SIEM events are only sent when `SIEM_SIGNING_SECRET` (16+ characters) is set; the old guessable fallback to the organization ID is gone.
+- Privacy key hook: the private key is now locked with a key derived from the user's passphrase (PBKDF2-SHA-256, 600,000 rounds, AES-GCM). The unlock key is no longer stored next to it. Fingerprints are now a SHA-256 of the public key (before, every key showed the same fingerprint). The page no longer calls the key OpenPGP; it is an RSA-OAEP key pair.
+
 ### Added
 
 - Live cutover spine: design spec, Lighthouse CI (warn budgets), and [`docs/runbooks/live-cutover.md`](docs/runbooks/live-cutover.md) / DNS checklist.

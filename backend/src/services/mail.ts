@@ -506,3 +506,64 @@ export async function handleJmap(
   }
   return { sessionState: '1', methodResponses };
 }
+
+/**
+ * Checks for a campaign (one message per recipient) before it is queued. It
+ * applies the same rules as a normal send: writable plan, sending not paused,
+ * the sender's own mailbox, a verified domain with SPF and DKIM, and the
+ * daily, per-minute and external-recipient counters (each recipient counts as
+ * one message). Returns the mailbox to send from.
+ */
+export async function prepareBulkSend(
+  deps: AppDeps,
+  tenant: TenantContext,
+  recipients: string[],
+): Promise<MailboxRecord> {
+  assertWritable(tenant.subscription, deps.now());
+  if (tenant.org.sendingPaused) throw new ApiError('API-MAIL-003');
+  if (recipients.length === 0) {
+    throw new ApiError('API-VAL-001', {
+      fields: [{ path: 'recipients', message: 'Add at least one recipient.' }],
+    });
+  }
+  for (const recipient of recipients) {
+    if (!ADDRESS_RE.test(recipient)) throw new ApiError('API-MAIL-005', { address: recipient });
+  }
+  const mailbox = (await deps.store.listMailboxes(tenant.org.id)).find(
+    (row) => row.userId === tenant.user.id && row.kind === 'user',
+  );
+  if (!mailbox) throw new ApiError('API-MAIL-005', { address: tenant.user.email });
+  const domains = await deps.store.listDomains(tenant.org.id);
+  const domainName = mailbox.address.split('@')[1] ?? '';
+  const domain = domains.find((row) => row.domainName === domainName);
+  if (!domain?.isVerified || !domain.spfVerified || !domain.dkimVerified) {
+    throw new ApiError('API-MAIL-004');
+  }
+  const verified = new Set(domains.filter((row) => row.isVerified).map((row) => row.domainName));
+  const external = recipients.filter(
+    (recipient) => !verified.has(recipient.split('@')[1]?.toLowerCase() ?? ''),
+  ).length;
+  const now = deps.now();
+  const reserved = await deps.store.reserveSend({
+    organizationId: tenant.org.id,
+    userId: tenant.user.id,
+    day: utcDay(now),
+    minute: utcMinute(now),
+    addMessages: recipients.length,
+    addRecipients: recipients.length,
+    addExternal: external,
+    maxMessagesPerDay: tenant.limits.messagesPerDay,
+    maxRecipientsPerDay: tenant.limits.recipientsPerDay,
+    maxExternalPerDay: tenant.limits.externalRecipientsPerDay,
+    maxPerMinute: tenant.limits.messagesPerMinute,
+  });
+  if (!reserved.ok) {
+    throw new ApiError('API-QUOTA-002', {
+      reason: reserved.reason,
+      resetsAt: new Date(
+        Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() + 1),
+      ).toISOString(),
+    });
+  }
+  return mailbox;
+}

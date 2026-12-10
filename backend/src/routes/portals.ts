@@ -1,5 +1,6 @@
 import crypto from 'node:crypto';
 import type { FastifyInstance } from 'fastify';
+import { publicHttpsUrlProblem } from '../net/safe-url';
 import { z } from 'zod';
 import { ApiError } from '../errors';
 import {
@@ -234,7 +235,11 @@ export function registerPortals(app: FastifyInstance): void {
           .string()
           .trim()
           .url()
-          .refine((val) => val.startsWith('https://'), 'Use HTTPS webhook URLs.'),
+          .max(300)
+          .superRefine((value, context) => {
+            const problem = publicHttpsUrlProblem(value);
+            if (problem) context.addIssue({ code: z.ZodIssueCode.custom, message: problem });
+          }),
         events: z.array(z.string().trim().min(2).max(60)).min(1).max(10),
       }),
       request.body,

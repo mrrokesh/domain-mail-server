@@ -1,4 +1,5 @@
 import type { FastifyInstance, FastifyRequest } from 'fastify';
+import { publicHttpsUrlProblem } from '../net/safe-url';
 import { z } from 'zod';
 import { asUuid, loadTenant, parseBody } from '../services/access';
 import type { AuthMeta } from '../services/auth';
@@ -44,7 +45,10 @@ const httpsUrl = z
   .trim()
   .url()
   .max(300)
-  .refine((value) => value.startsWith('https://'), 'Use an https URL.');
+  .superRefine((value, context) => {
+    const problem = publicHttpsUrlProblem(value);
+    if (problem) context.addIssue({ code: z.ZodIssueCode.custom, message: problem });
+  });
 
 function meta(request: FastifyRequest): AuthMeta {
   return {

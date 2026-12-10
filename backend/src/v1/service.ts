@@ -339,7 +339,12 @@ function browserLiveKitUrl(url: string): string {
   return trimmed;
 }
 
-function liveKitSession(roomId: string, identity: string, name: string) {
+function liveKitSession(
+  roomId: string,
+  identity: string,
+  name: string,
+  options: { canCreateRoom?: boolean } = {},
+) {
   const url = browserLiveKitUrl(process.env.LIVEKIT_URL ?? '');
   const apiKey = process.env.LIVEKIT_API_KEY ?? '';
   const apiSecret = process.env.LIVEKIT_API_SECRET ?? '';
@@ -362,7 +367,7 @@ function liveKitSession(roomId: string, identity: string, name: string) {
       video: {
         room: roomId,
         roomJoin: true,
-        roomCreate: true,
+        roomCreate: options.canCreateRoom ?? true,
         canPublish: true,
         canSubscribe: true,
         canPublishData: true,
@@ -515,7 +520,7 @@ export function publicBooking(deps: AppDeps, slug: string) {
     durationMinutes: page.durationMinutes,
     timezone: page.timezone,
     slots: slotsFor(page, taken, deps.now()),
-    meet: liveKitSession(`booking-${page.id}`, 'guest', 'Guest').adapter,
+    meet: liveKitSession('booking-preview', 'guest', 'Guest', { canCreateRoom: false }).adapter,
     whatsapp: null,
   };
 }
@@ -569,14 +574,16 @@ export async function bookSlot(
     ipAddress: meta.ip,
     metadata: { start: input.start },
   });
-  const meet = liveKitSession(`booking-${page.id}`, row.id, input.name);
+  // One room per booking, so guests of different bookings never share a call.
+  const room = `booking-${row.id}`;
+  const meet = liveKitSession(room, row.id, input.name, { canCreateRoom: false });
   return {
     id: row.id,
     start: row.start,
     title: page.title,
     meetLink:
       meet.adapter === 'livekit'
-        ? `${deps.config.webOrigin}/meet/${page.slug}?room=booking-${page.id}`
+        ? `${deps.config.webOrigin}/meet/${page.slug}?room=${room}`
         : `https://meet.rokeshcloud.com/j/${page.slug}`,
     meet: meet.adapter,
     livekitUrl: meet.livekitUrl,
