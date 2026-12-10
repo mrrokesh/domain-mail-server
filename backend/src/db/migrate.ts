@@ -24,6 +24,7 @@ const files = [
   '0004_stored_mail.sql',
   '0005_workspace_extensions.sql',
   '0006_invoice_pdf_and_devices.sql',
+  '0007_device_tokens_per_org.sql',
 ];
 for (const name of files) {
   const seen = await sql`select id from schema_migrations where id = ${name}`;

@@ -8,6 +8,10 @@ All notable changes to MR Rokesh Mail are recorded here. The docs page "What's n
 
 - Campaign sends (`POST /api/v1/campaigns/:id/send`) now follow the normal sending rules: campaign owner or admin only, sending-paused block, verified domain with SPF and DKIM, daily/per-minute/external counters (each recipient counts as one message), unsubscribed addresses skipped, and an unsubscribe link in every message. Mail goes from the sender's own mailbox.
 - Each booking gets its own meeting room (`booking-<bookingId>`); guests of different bookings no longer share one call. Guest tokens cannot create rooms.
+- Booking no longer hands out a meeting token at booking time (it expired after 6 hours, often before the meeting). The guest gets a private join link (`/book/<slug>/join/<bookingId>?key=…`, in the reply and the confirmation email); `POST /api/v1/public/booking/:slug/join` issues the token only from 15 minutes before the start until 30 minutes after the end. Hosts see **Upcoming bookings** on the Booking page with a Join button (`GET /api/v1/booking/appointments`, `POST /api/v1/booking/appointments/:id/join`).
+- Booking pages no longer offer times that have already passed, and only offered times can be booked.
+- AI Studio only sends text to an outside AI provider when both `LLM_API_URL` (https) and `LLM_API_KEY` are set; there is no default provider. Calls time out after 20 seconds and fall back to the local draft.
+- A phone can be registered for push on more than one organization (tokens are unique per organization, migration `0007`), and the mobile app removes its token on sign-out (`DELETE /api/v1/devices/push-token`).
 - SIEM and partner webhook URLs must be public `https` addresses (no localhost, private, link-local or metadata IPs, no login in the URL, standard port). The worker re-checks DNS before each call and never follows redirects. SIEM events are only sent when `SIEM_SIGNING_SECRET` (16+ characters) is set; the old guessable fallback to the organization ID is gone.
 - Privacy key hook: the private key is now locked with a key derived from the user's passphrase (PBKDF2-SHA-256, 600,000 rounds, AES-GCM). The unlock key is no longer stored next to it. Fingerprints are now a SHA-256 of the public key (before, every key showed the same fingerprint). The page no longer calls the key OpenPGP; it is an RSA-OAEP key pair.
 
@@ -28,6 +32,10 @@ All notable changes to MR Rokesh Mail are recorded here. The docs page "What's n
 - Management calls only report `synced` when Stalwart confirms `created`/`updated`; JMAP `error` and `notCreated` answers stay `pending`.
 - Webmail reads every page of the mailbox (up to 1,000 messages) and takes Inbox, Sent, Drafts, Archive, Spam and Trash from Stalwart folder roles.
 - With a real engine, local recipients are delivered by Stalwart over SMTP; the API no longer adds a duplicate copy to their mailbox.
+- Invoice PDFs show amounts as `INR 1,23,456.00`; the built-in PDF font has no rupee sign, so `₹` printed as a broken character.
+- Payment receipts are sent from `BILLING_FROM_ADDRESS` (a real mailbox on the mail engine) instead of a made-up `billing@<org>.mail.local` address; without it, receipts are skipped and the audit log says so.
+- Attack simulations go from and to the admin's own mailbox, not the login email.
+- Mail import and dunning workers no longer report success: import returns `not_available` (enable with `MAIL_IMPORT_ENABLED=1` once built) and dunning reports `scanned: false`.
 - Signup no longer creates a stray `rokeshcloud.com` domain in Stalwart from the organization name.
 
 ### Added

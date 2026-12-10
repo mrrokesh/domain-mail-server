@@ -388,6 +388,7 @@ export interface ControlStore {
     organizationId: string,
     userId: string,
   ): Promise<Array<{ id: string; platform: string; token: string; createdAt: Date }>>;
+  deleteDevicePushToken(organizationId: string, userId: string, token: string): Promise<void>;
   insertAppPassword(row: AppPasswordRecord): Promise<void>;
   listAppPasswords(organizationId: string, mailboxId: string): Promise<AppPasswordRecord[]>;
   revokeAppPassword(

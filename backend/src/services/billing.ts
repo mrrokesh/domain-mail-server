@@ -289,12 +289,10 @@ export async function applyRazorpayWebhook(
       users.find((user) => user.role === 'owner') ??
       users.find((user) => user.role === 'billing_admin') ??
       null;
+    let receipt: Awaited<ReturnType<typeof sendPaymentReceipt>> = { sent: false };
     if (billingUser) {
-      const fromAddress = `billing@${org?.slug ?? 'rokeshcloud'}.mail.local`;
-      await sendPaymentReceipt(deps, {
+      receipt = await sendPaymentReceipt(deps, {
         organizationId: checkout.organizationId,
-        principalId: billingUser.id,
-        fromAddress,
         toEmail: billingUser.email,
         invoice,
         orgName: org?.name ?? 'Customer',
@@ -309,7 +307,11 @@ export async function applyRazorpayWebhook(
       targetType: 'checkout',
       targetId: checkout.id,
       ipAddress: null,
-      metadata: { tier: checkout.tier, pdf: Boolean(invoice.pdfPath) },
+      metadata: {
+        tier: checkout.tier,
+        pdf: Boolean(invoice.pdfPath),
+        receipt: receipt.sent ? 'sent' : (receipt.reason ?? 'no_billing_user'),
+      },
     });
     return { received: true };
   }

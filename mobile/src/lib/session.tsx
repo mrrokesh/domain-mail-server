@@ -8,6 +8,7 @@ import {
   signUpRequest,
   verifyMfaRequest,
 } from '../features/auth/api';
+import { unregisterPushToken } from './push';
 import { ApiClientError } from './api';
 import {
   clearStoredSession,
@@ -142,6 +143,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   const signOut = useCallback(async () => {
     const current = await readStoredSession();
     if (current?.mode === 'live') {
+      await unregisterPushToken();
       try {
         await signOutRequest(current.refreshToken);
       } catch {

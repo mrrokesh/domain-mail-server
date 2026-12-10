@@ -1094,11 +1094,22 @@ export class PostgresStore implements ControlStore {
       (tx) => tx`
       insert into device_push_tokens (id, organization_id, user_id, platform, token, created_at)
       values (${row.id}, ${row.organizationId}, ${row.userId}, ${row.platform}, ${row.token}, ${stamp(row.createdAt)})
-      on conflict (token) do update set
-        organization_id = excluded.organization_id,
+      on conflict (organization_id, token) do update set
         user_id = excluded.user_id,
-        platform = excluded.platform
+        platform = excluded.platform,
+        created_at = excluded.created_at
     `,
+    );
+  }
+
+  async deleteDevicePushToken(
+    organizationId: string,
+    userId: string,
+    token: string,
+  ): Promise<void> {
+    await this.inOrg(
+      organizationId,
+      (tx) => tx`delete from device_push_tokens where user_id = ${userId} and token = ${token}`,
     );
   }
 

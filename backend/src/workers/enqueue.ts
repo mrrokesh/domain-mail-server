@@ -58,7 +58,9 @@ export async function enqueueMailImport(job: {
   organizationId: string;
   userId: string;
   provider: 'imap' | 'google' | 'm365';
-}): Promise<{ queued: boolean; status: 'queued' | 'pending_oauth' }> {
+}): Promise<{ queued: boolean; status: 'queued' | 'pending_oauth' | 'not_available' }> {
+  // The import worker is not built yet, so nothing is queued for it.
+  if (process.env.MAIL_IMPORT_ENABLED !== '1') return { queued: false, status: 'not_available' };
   const google = process.env.GOOGLE_OAUTH_CLIENT_ID?.trim();
   const m365 = process.env.M365_OAUTH_CLIENT_ID?.trim();
   if (job.provider === 'google' && (!google || google.includes('CHANGE_ME'))) {

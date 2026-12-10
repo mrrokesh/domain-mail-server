@@ -115,3 +115,60 @@ test('campaign sends use the normal sending rules and counters', async () => {
     isCode('API-MAIL-003'),
   );
 });
+
+test('invoice amounts print as INR with Indian grouping, not a rupee glyph', async () => {
+  const { paiseToInr } = await import('./billing/gst-pdf');
+  assert.equal(paiseToInr(12345678), 'INR 1,23,456.78');
+  assert.ok(!paiseToInr(100).includes('₹'));
+});
+
+test('receipts only go out from a configured platform billing mailbox', async () => {
+  const { billingFromAddress } = await import('./billing/receipt-mail');
+  const before = process.env.BILLING_FROM_ADDRESS;
+  delete process.env.BILLING_FROM_ADDRESS;
+  assert.equal(billingFromAddress(), null);
+  process.env.BILLING_FROM_ADDRESS = 'Billing@RokeshCloud.com';
+  assert.equal(billingFromAddress(), 'billing@rokeshcloud.com');
+  if (before === undefined) delete process.env.BILLING_FROM_ADDRESS;
+  else process.env.BILLING_FROM_ADDRESS = before;
+});
+
+test('the AI adapter needs an explicit https provider URL as well as a key', async () => {
+  const { llmConfigured } = await import('./ai/llm');
+  const saved = { key: process.env.LLM_API_KEY, url: process.env.LLM_API_URL };
+  process.env.LLM_API_KEY = 'sk-test-value';
+  delete process.env.LLM_API_URL;
+  assert.equal(llmConfigured(), false);
+  process.env.LLM_API_URL = 'https://llm.example.in/v1';
+  assert.equal(llmConfigured(), true);
+  for (const [name, value] of [
+    ['LLM_API_KEY', saved.key],
+    ['LLM_API_URL', saved.url],
+  ] as const) {
+    if (value === undefined) delete process.env[name];
+    else process.env[name] = value;
+  }
+});
+
+test('unbuilt workers say so instead of reporting success', async () => {
+  const { processDunning, processMailImport } = await import('./workers/processors');
+  await assert.rejects(processMailImport({ data: { provider: 'imap' } } as never));
+  const dunning = await processDunning({} as never);
+  assert.equal(dunning.scanned, false);
+});
+
+test('one phone can be registered on two organizations and removed on sign-out', async () => {
+  const store = new MemoryStore();
+  const base = {
+    platform: 'expo' as const,
+    token: 'ExponentPushToken[abc]',
+    createdAt: new Date(),
+  };
+  await store.upsertDevicePushToken({ ...base, id: 'a', organizationId: 'org1', userId: 'u1' });
+  await store.upsertDevicePushToken({ ...base, id: 'b', organizationId: 'org2', userId: 'u2' });
+  assert.equal((await store.listDevicePushTokens('org1', 'u1')).length, 1);
+  assert.equal((await store.listDevicePushTokens('org2', 'u2')).length, 1);
+  await store.deleteDevicePushToken('org1', 'u1', base.token);
+  assert.equal((await store.listDevicePushTokens('org1', 'u1')).length, 0);
+  assert.equal((await store.listDevicePushTokens('org2', 'u2')).length, 1);
+});

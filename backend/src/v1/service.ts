@@ -453,6 +453,9 @@ function slotsFor(page: { durationMinutes: number }, taken: Set<string>, now: Da
     if (day !== 0 && day !== 6) {
       for (const hour of [10, 11, 14, 15]) {
         const start = `${cursor.toISOString().slice(0, 10)}T${String(hour).padStart(2, '0')}:00:00`;
+        // Only times at least an hour ahead; earlier today is no longer bookable.
+        const startsAt = Date.parse(`${start}Z`);
+        if (startsAt - now.getTime() < 60 * 60 * 1000) continue;
         if (!taken.has(start)) slots.push(start);
         if (slots.length >= 6) break;
       }
@@ -536,8 +539,14 @@ export async function bookSlot(
   const subscription = await deps.store.findSubscription(page.organizationId);
   if (!subscription) throw new ApiError('API-RES-404');
   assertWritable(subscription, deps.now());
-  const taken = deps.workspace.listAppointments(page.id).some((row) => row.start === input.start);
-  if (taken) throw new ApiError('API-CAL-001');
+  const booked = deps.workspace.listAppointments(page.id);
+  if (booked.some((row) => row.start === input.start)) throw new ApiError('API-CAL-001');
+  const open = slotsFor(page, new Set(booked.map((row) => row.start)), deps.now());
+  if (!open.includes(input.start)) {
+    throw new ApiError('API-VAL-001', {
+      fields: [{ path: 'start', message: 'Pick one of the open times.' }],
+    });
+  }
   const row = {
     id: crypto.randomUUID(),
     pageId: page.id,
@@ -547,7 +556,8 @@ export async function bookSlot(
     email: input.email,
   };
   deps.workspace.addAppointment(row);
-  const notice = `${input.name}, ${input.start} is reserved for ${page.title}.`;
+  const joinUrl = `${deps.config.webOrigin}/book/${page.slug}/join/${row.id}?key=${bookingJoinKey(deps, row.id)}`;
+  const notice = `${input.name}, ${input.start} (UTC) is reserved for ${page.title}.\n\nJoin the call here: ${joinUrl}\nThe room opens ${JOIN_EARLY_MINUTES} minutes before the start time.`;
   // The confirmation is best effort: the slot is already reserved if the mail engine is down.
   try {
     await deps.mail.submitMessage({
@@ -574,21 +584,116 @@ export async function bookSlot(
     ipAddress: meta.ip,
     metadata: { start: input.start },
   });
-  // One room per booking, so guests of different bookings never share a call.
-  const room = `booking-${row.id}`;
-  const meet = liveKitSession(room, row.id, input.name, { canCreateRoom: false });
+  // No meeting token yet: the guest gets a private join link and a token is
+  // issued only when the room opens, close to the booked time.
   return {
     id: row.id,
     start: row.start,
     title: page.title,
-    meetLink:
-      meet.adapter === 'livekit'
-        ? `${deps.config.webOrigin}/meet/${page.slug}?room=${room}`
-        : `https://meet.rokeshcloud.com/j/${page.slug}`,
-    meet: meet.adapter,
-    livekitUrl: meet.livekitUrl,
-    token: meet.token,
+    meetLink: joinUrl,
+    joinOpensMinutesBefore: JOIN_EARLY_MINUTES,
+    meet: liveKitSession('booking-preview', 'guest', 'Guest', { canCreateRoom: false }).adapter,
   };
+}
+
+const JOIN_EARLY_MINUTES = 15;
+const JOIN_LATE_MINUTES = 30;
+
+/** Secret part of a guest's join link. Derived, so nothing extra is stored. */
+export function bookingJoinKey(deps: AppDeps, bookingId: string): string {
+  return crypto
+    .createHmac('sha256', deps.config.jwtSecret)
+    .update(`booking-join:${bookingId}`)
+    .digest('base64url')
+    .slice(0, 32);
+}
+
+/** Slot times are UTC wall-clock strings without a zone (e.g. 2026-12-11T09:00:00). */
+function assertRoomOpen(deps: AppDeps, start: string, durationMinutes: number): void {
+  const startsAt = Date.parse(`${start}Z`);
+  const now = deps.now().getTime();
+  const opens = startsAt - JOIN_EARLY_MINUTES * 60_000;
+  const closes = startsAt + (durationMinutes + JOIN_LATE_MINUTES) * 60_000;
+  if (Number.isNaN(startsAt) || now < opens || now > closes) {
+    throw new ApiError('API-VAL-001', {
+      fields: [
+        {
+          path: 'time',
+          message:
+            now < opens
+              ? `The room opens ${JOIN_EARLY_MINUTES} minutes before the start time.`
+              : 'This meeting has ended.',
+        },
+      ],
+      opensAt: new Date(opens).toISOString(),
+    });
+  }
+}
+
+/** Guest joins with the private link from the booking confirmation. */
+export function joinBookingAsGuest(
+  deps: AppDeps,
+  slug: string,
+  input: { bookingId: string; key: string },
+) {
+  const page = deps.workspace.findPageBySlug(slug);
+  const booking = page
+    ? deps.workspace.listAppointments(page.id).find((row) => row.id === input.bookingId)
+    : undefined;
+  const expected = Buffer.from(bookingJoinKey(deps, input.bookingId));
+  const given = Buffer.from(input.key);
+  const keyOk = expected.length === given.length && crypto.timingSafeEqual(expected, given);
+  if (!page || !booking || !keyOk) throw new ApiError('API-RES-404');
+  assertRoomOpen(deps, booking.start, page.durationMinutes);
+  const meet = liveKitSession(`booking-${booking.id}`, `guest-${booking.id}`, booking.name, {
+    canCreateRoom: false,
+  });
+  return { title: page.title, start: booking.start, ...meet };
+}
+
+/** Upcoming bookings on the signed-in person's own booking pages. */
+export function listMyBookings(deps: AppDeps, tenant: TenantContext) {
+  assertTier(tenant, 'starter', 'booking');
+  const now = deps.now().getTime();
+  const pages = deps.workspace
+    .listPages(tenant.org.id)
+    .filter((page) => page.ownerUserId === tenant.user.id);
+  const bookings = pages.flatMap((page) =>
+    deps.workspace
+      .listAppointments(page.id)
+      .filter(
+        (row) =>
+          Date.parse(`${row.start}Z`) + (page.durationMinutes + JOIN_LATE_MINUTES) * 60_000 > now,
+      )
+      .map((row) => ({
+        id: row.id,
+        pageTitle: page.title,
+        start: row.start,
+        durationMinutes: page.durationMinutes,
+        name: row.name,
+        email: row.email,
+      })),
+  );
+  bookings.sort((a, b) => a.start.localeCompare(b.start));
+  return { bookings };
+}
+
+/** Host joins a booking on one of their own pages. */
+export function joinBookingAsHost(deps: AppDeps, tenant: TenantContext, bookingId: string) {
+  assertTier(tenant, 'starter', 'booking');
+  for (const page of deps.workspace.listPages(tenant.org.id)) {
+    if (page.ownerUserId !== tenant.user.id) continue;
+    const booking = deps.workspace.listAppointments(page.id).find((row) => row.id === bookingId);
+    if (!booking) continue;
+    assertRoomOpen(deps, booking.start, page.durationMinutes);
+    const meet = liveKitSession(
+      `booking-${booking.id}`,
+      `host-${tenant.user.id}`,
+      tenant.user.fullName,
+    );
+    return { title: page.title, start: booking.start, ...meet };
+  }
+  throw new ApiError('API-RES-404');
 }
 
 export function listTasks(deps: AppDeps, tenant: TenantContext) {

@@ -518,9 +518,27 @@ export class MemoryStore implements ControlStore {
     createdAt: Date;
   }): Promise<void> {
     for (const [key, existing] of this.deviceTokens) {
-      if (existing.token === row.token) this.deviceTokens.delete(key);
+      if (existing.token === row.token && existing.organizationId === row.organizationId) {
+        this.deviceTokens.delete(key);
+      }
     }
     this.deviceTokens.set(row.id, { ...row });
+  }
+
+  async deleteDevicePushToken(
+    organizationId: string,
+    userId: string,
+    token: string,
+  ): Promise<void> {
+    for (const [key, existing] of this.deviceTokens) {
+      if (
+        existing.organizationId === organizationId &&
+        existing.userId === userId &&
+        existing.token === token
+      ) {
+        this.deviceTokens.delete(key);
+      }
+    }
   }
 
   async listDevicePushTokens(

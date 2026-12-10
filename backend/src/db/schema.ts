@@ -358,18 +358,24 @@ export const gstInvoices = pgTable('gst_invoices', {
   createdAt: timestamps.createdAt,
 });
 
-export const devicePushTokens = pgTable('device_push_tokens', {
-  id: uuid('id').primaryKey().defaultRandom(),
-  organizationId: uuid('organization_id')
-    .notNull()
-    .references(() => organizations.id, { onDelete: 'cascade' }),
-  userId: uuid('user_id')
-    .notNull()
-    .references(() => users.id, { onDelete: 'cascade' }),
-  platform: text('platform').notNull(),
-  token: text('token').notNull().unique(),
-  createdAt: timestamps.createdAt,
-});
+export const devicePushTokens = pgTable(
+  'device_push_tokens',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    organizationId: uuid('organization_id')
+      .notNull()
+      .references(() => organizations.id, { onDelete: 'cascade' }),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    platform: text('platform').notNull(),
+    token: text('token').notNull(),
+    createdAt: timestamps.createdAt,
+  },
+  (table) => [
+    uniqueIndex('device_push_tokens_org_token_unique').on(table.organizationId, table.token),
+  ],
+);
 
 export const appPasswords = pgTable('app_passwords', {
   id: uuid('id').primaryKey().defaultRandom(),

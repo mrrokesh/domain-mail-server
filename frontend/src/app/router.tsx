@@ -4,6 +4,7 @@ import { MarketingShell } from '../components/shell/marketing-shell';
 import { RequireSession } from '../components/shell/require-session';
 import { WorkspaceShell } from '../components/shell/workspace-shell';
 import { BrandPage } from '../features/admin/brand-page';
+import { BookingJoinPage } from '../features/booking/booking-join-page';
 import { CompliancePage } from '../features/admin/compliance-page';
 import { EnterprisePage } from '../features/admin/enterprise-page';
 import { OperatorPage } from '../features/admin/operator-page';
@@ -46,6 +47,7 @@ export function AppRoutes() {
         <Route path="docs" element={<DocsPage />} />
         <Route path="docs/*" element={<DocsPage />} />
         <Route path="book/:slug" element={<PublicBookingPage />} />
+        <Route path="book/:slug/join/:bookingId" element={<BookingJoinPage />} />
         <Route path="*" element={<NotFoundPage />} />
       </Route>
       <Route element={<AuthShell />}>

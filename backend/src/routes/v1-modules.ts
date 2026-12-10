@@ -49,6 +49,9 @@ import {
   setArchive,
   setRetention,
   ssoView,
+  joinBookingAsGuest,
+  joinBookingAsHost,
+  listMyBookings,
   wopiCheck,
   wopiSave,
 } from '../v1/service';
@@ -104,6 +107,13 @@ export function registerV1(app: FastifyInstance): void {
       createdAt: app.deps.now(),
     });
     return reply.code(201).send({ registered: true as const, platform: body.platform });
+  });
+
+  app.delete('/api/v1/devices/push-token', async (request, reply) => {
+    const tenant = await loadTenant(request, 'session');
+    const body = parseBody(z.object({ token: z.string().trim().min(10).max(4096) }), request.body);
+    await app.deps.store.deleteDevicePushToken(tenant.org.id, tenant.user.id, body.token);
+    return reply.code(204).send();
   });
 
   app.get('/api/v1/devices/push-token', async (request) => {
@@ -324,6 +334,27 @@ export function registerV1(app: FastifyInstance): void {
     await app.deps.workspace.prepareBookingSlug(params.slug);
     const created = await bookSlot(app.deps, params.slug, body, meta(request));
     return reply.code(201).send(created);
+  });
+
+  app.post('/api/v1/public/booking/:slug/join', async (request) => {
+    const params = parseBody(z.object({ slug: slugSchema }), request.params);
+    const body = parseBody(
+      z.object({ bookingId: z.string().uuid(), key: z.string().trim().min(16).max(64) }),
+      request.body,
+    );
+    await app.deps.workspace.prepareBookingSlug(params.slug);
+    return joinBookingAsGuest(app.deps, params.slug, body);
+  });
+
+  app.get('/api/v1/booking/appointments', async (request) => {
+    const tenant = await loadTenant(request, 'session');
+    return listMyBookings(app.deps, tenant);
+  });
+
+  app.post('/api/v1/booking/appointments/:id/join', async (request) => {
+    const tenant = await loadTenant(request, 'session');
+    const params = parseBody(z.object({ id: z.string().uuid() }), request.params);
+    return joinBookingAsHost(app.deps, tenant, params.id);
   });
 
   app.get('/api/v1/tasks', async (request) => {

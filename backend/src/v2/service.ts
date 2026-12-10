@@ -678,15 +678,20 @@ export async function createSimulation(
     createdAt: deps.now().toISOString(),
   };
   deps.workspace.addSimulation(row);
-  const fromAddress = `${tenant.user.email}`;
-  const queued = await enqueueAttackSim({
-    organizationId: tenant.org.id,
-    simulationId: row.id,
-    toEmail: tenant.user.email,
-    principalId: tenant.user.id,
-    fromAddress,
-    title,
-  });
+  // The drill goes from and to the admin's own mailbox; the login email may not be a mailbox.
+  const ownMailbox = (await deps.store.listMailboxes(tenant.org.id)).find(
+    (box) => box.userId === tenant.user.id && box.kind === 'user',
+  );
+  const queued = ownMailbox
+    ? await enqueueAttackSim({
+        organizationId: tenant.org.id,
+        simulationId: row.id,
+        toEmail: ownMailbox.address,
+        principalId: ownMailbox.stalwartPrincipalId,
+        fromAddress: ownMailbox.address,
+        title,
+      })
+    : { queued: false };
   await writeAudit(deps.store, {
     at: deps.now(),
     organizationId: tenant.org.id,

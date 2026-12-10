@@ -220,11 +220,39 @@ test('starter gates meet, booking, share links, and AI', async () => {
     payload: { start: secondSlot, name: 'Meera', email: 'meera@client.example' },
   });
   assert.equal(other.statusCode, 201, other.body);
-  const first = booked.json() as { id: string; token: string };
-  const later = other.json() as { id: string; token: string };
-  // Each booking gets its own meeting room, so two guests never share a call.
-  assert.notEqual(first.token, later.token);
-  assert.match(first.token, new RegExp(`booking-${first.id}$`));
+  const first = booked.json() as { id: string; meetLink: string; token?: string };
+  const later = other.json() as { id: string; meetLink: string };
+  // Each booking gets its own private join link and no meeting token up front.
+  assert.equal(first.token, undefined);
+  assert.notEqual(first.meetLink, later.meetLink);
+  assert.match(first.meetLink, new RegExp(`/book/${slug}/join/${first.id}\\?key=`));
+  const key = new URL(first.meetLink).searchParams.get('key') ?? '';
+  const early = await ctx.app.inject({
+    method: 'POST',
+    url: `/api/v1/public/booking/${slug}/join`,
+    payload: { bookingId: first.id, key },
+  });
+  // The slot is in the future, so the room is not open yet.
+  assert.equal((early.json() as { code: string }).code, 'API-VAL-001', early.body);
+  const wrongKey = await ctx.app.inject({
+    method: 'POST',
+    url: `/api/v1/public/booking/${slug}/join`,
+    payload: { bookingId: first.id, key: 'x'.repeat(32) },
+  });
+  assert.equal(wrongKey.statusCode, 404);
+  const otherGuest = await ctx.app.inject({
+    method: 'POST',
+    url: `/api/v1/public/booking/${slug}/join`,
+    payload: { bookingId: later.id, key },
+  });
+  // One guest's key cannot open another guest's booking.
+  assert.equal(otherGuest.statusCode, 404);
+  const mine = await ctx.app.inject({
+    method: 'GET',
+    url: '/api/v1/booking/appointments',
+    headers,
+  });
+  assert.equal((mine.json() as { bookings: unknown[] }).bookings.length, 2, mine.body);
   const clash = await ctx.app.inject({
     method: 'POST',
     url: `/api/v1/public/booking/${slug}`,

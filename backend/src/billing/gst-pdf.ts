@@ -3,8 +3,17 @@ import { dirname, join } from 'node:path';
 import PDFDocument from 'pdfkit';
 import type { InvoiceRecord } from '../store/types';
 
-function paiseToInr(paise: number): string {
-  return `₹${(paise / 100).toFixed(2)}`;
+/**
+ * The built-in PDF fonts (Helvetica) have no glyph for the rupee sign, so a
+ * "₹" would print as a broken character. Amounts use the INR code instead,
+ * with Indian digit grouping (1,23,456.00).
+ */
+export function paiseToInr(paise: number): string {
+  const rupees = (paise / 100).toLocaleString('en-IN', {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  });
+  return `INR ${rupees}`;
 }
 
 export async function writeGstInvoicePdf(invoice: InvoiceRecord, orgName: string): Promise<string> {

@@ -38,3 +38,22 @@ export async function registerPushToken(): Promise<{ ok: boolean; reason?: strin
     return { ok: false, reason: 'api_error' };
   }
 }
+
+/**
+ * Removes this phone's token from the signed-in account, so a later user of
+ * the same phone does not get this account's notifications. Never prompts.
+ */
+export async function unregisterPushToken(): Promise<void> {
+  try {
+    const permissions = await Notifications.getPermissionsAsync();
+    if (permissions.status !== 'granted') return;
+    const token = await Notifications.getExpoPushTokenAsync();
+    await apiRequest('/api/v1/devices/push-token', z.null(), {
+      method: 'DELETE',
+      auth: true,
+      body: { token: token.data },
+    });
+  } catch {
+    // Signing out must still work offline.
+  }
+}

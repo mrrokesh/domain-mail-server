@@ -11,6 +11,7 @@ import { Sheet } from '../../components/ui/sheet';
 import { SkeletonLines } from '../../components/ui/skeleton';
 import { ApiProblem, readOrFallback, writeOrFallback } from '../../lib/api';
 import { useDocumentTitle } from '../../lib/use-document-title';
+import { UpcomingBookings } from './upcoming-bookings';
 
 const pageSchema = z.object({
   id: z.string(),
@@ -129,6 +130,8 @@ export function BookingPage() {
           }
         />
       ) : null}
+
+      <UpcomingBookings />
 
       {list.length > 0 ? (
         <div className="two-col">

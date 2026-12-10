@@ -130,18 +130,17 @@ export async function processAttackSim(job: Job): Promise<{ sent: boolean }> {
   }
 }
 
-export async function processMailImport(job: Job): Promise<{ status: string }> {
+export async function processMailImport(job: Job): Promise<never> {
   const data = job.data as { provider: string };
-  return {
-    status: `accepted:${data.provider}:worker-pending-credentials`,
-  };
+  // Not built yet: fail the job visibly instead of reporting it as accepted.
+  throw new Error(`Mail import from ${data.provider} is not implemented yet.`);
 }
 
 export async function processDunning(job: Job): Promise<{ scanned: boolean; note: string }> {
   // Full org scan needs store wiring in worker boot; keep an honest heartbeat job.
   void job;
   return {
-    scanned: true,
-    note: 'Dunning heartbeat ran. Wire CONTROL_STORE=postgres worker context for past_due emails.',
+    scanned: false,
+    note: 'Dunning is not implemented yet: no accounts were checked and no reminders were sent.',
   };
 }

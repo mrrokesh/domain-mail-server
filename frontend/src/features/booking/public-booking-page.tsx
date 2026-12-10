@@ -93,9 +93,15 @@ export function PublicBookingPage() {
         <p>That booking page is not available.</p>
       )}
       {done ? (
-        <p>
-          You are booked. The meeting link is a stub: <span className="break">{done}</span>
-        </p>
+        <div className="stack">
+          <p>You are booked. Save this private link to join the call:</p>
+          <a className="break" href={done}>
+            {done}
+          </a>
+          <p className="caption muted">
+            The room opens 15 minutes before your time. The link is also in your confirmation email.
+          </p>
+        </div>
       ) : (
         <form className="stack" onSubmit={onBook} noValidate>
           <Field label="Name" value={name} onChange={(event) => setName(event.target.value)} />
