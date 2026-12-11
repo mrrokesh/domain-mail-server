@@ -28,6 +28,7 @@ const files = [
   '0008_free_plan_10gb.sql',
   '0009_free_plan_back_to_5gb.sql',
   '0010_email_verification.sql',
+  '0011_mailbox_password.sql',
 ];
 for (const name of files) {
   const seen = await sql`select id from schema_migrations where id = ${name}`;
