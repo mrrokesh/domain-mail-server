@@ -34,3 +34,23 @@ export function decodeAesKey(material: string): Buffer {
   if (Buffer.byteLength(material) === 32) return Buffer.from(material);
   throw new Error('DATA_ENCRYPTION_KEY_V1 must be 32 bytes (openssl rand -base64 32)');
 }
+
+/**
+ * Encrypts a secret for storage as `iv:tag:ciphertext` (hex), AES-256-GCM. This is the same
+ * format the Rokesh Mail app uses for mailbox passwords.
+ */
+export function sealSecret(key: Buffer, plaintext: string): string {
+  const { ciphertext, iv } = encryptString(key, plaintext);
+  const tag = ciphertext.subarray(ciphertext.length - 16);
+  const data = ciphertext.subarray(0, ciphertext.length - 16);
+  return `${iv.toString('hex')}:${tag.toString('hex')}:${data.toString('hex')}`;
+}
+
+/** Reverses sealSecret. Returns null when the value is missing or malformed. */
+export function openSecret(key: Buffer, sealed: string | null | undefined): string | null {
+  if (!sealed) return null;
+  const [ivHex, tagHex, dataHex] = sealed.split(':');
+  if (!ivHex || !tagHex || !dataHex) return null;
+  const ciphertext = Buffer.concat([Buffer.from(dataHex, 'hex'), Buffer.from(tagHex, 'hex')]);
+  return decryptString(key, ciphertext, Buffer.from(ivHex, 'hex'));
+}

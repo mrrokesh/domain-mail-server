@@ -210,6 +210,7 @@ function mapMailbox(row: Row): MailboxRecord {
     quotaBytes: num(row, 'quota_bytes'),
     usedBytes: num(row, 'used_bytes'),
     archiveAutoExpand: flag(row, 'archive_auto_expand'),
+    mailPasswordEnc: textOrNull(row, 'mail_password_enc'),
     createdAt: when(row, 'created_at'),
   };
 }
@@ -756,11 +757,11 @@ export class PostgresStore implements ControlStore {
         (tx) => tx`
         insert into mailboxes (
           id, organization_id, domain_id, user_id, kind, address, stalwart_principal_id,
-          quota_bytes, used_bytes, archive_auto_expand, created_at
+          quota_bytes, used_bytes, archive_auto_expand, mail_password_enc, created_at
         ) values (
           ${row.id}, ${row.organizationId}, ${row.domainId}, ${row.userId}, ${row.kind}::mailbox_kind,
           ${row.address}, ${row.stalwartPrincipalId}, ${row.quotaBytes}, ${row.usedBytes},
-          ${row.archiveAutoExpand}, ${stamp(row.createdAt)}
+          ${row.archiveAutoExpand}, ${row.mailPasswordEnc ?? null}, ${stamp(row.createdAt)}
         )
       `,
       );
@@ -795,6 +796,14 @@ export class PostgresStore implements ControlStore {
     `;
     const row = asRow(rows[0]);
     return row ? mapMailbox(row) : null;
+  }
+
+  async setMailboxPassword(organizationId: string, id: string, sealed: string): Promise<void> {
+    await this.inOrg(
+      organizationId,
+      (tx) =>
+        tx`update mailboxes set mail_password_enc = ${sealed} where organization_id = ${organizationId} and id = ${id}`,
+    );
   }
 
   async countMailboxesByKind(organizationId: string, kind: MailboxKind): Promise<number> {

@@ -198,6 +198,8 @@ export interface MailboxRecord {
   quotaBytes: number;
   usedBytes: number;
   archiveAutoExpand: boolean;
+  /** Login password, sealed with the data key. Null until one is generated. */
+  mailPasswordEnc?: string | null;
   createdAt: Date;
 }
 
@@ -356,6 +358,7 @@ export interface ControlStore {
   listMailboxes(organizationId: string): Promise<MailboxRecord[]>;
   findMailbox(organizationId: string, id: string): Promise<MailboxRecord | null>;
   findMailboxByAddress(address: string): Promise<MailboxRecord | null>;
+  setMailboxPassword(organizationId: string, id: string, sealed: string): Promise<void>;
   countMailboxesByKind(organizationId: string, kind: MailboxKind): Promise<number>;
   insertAlias(row: AliasRecord): Promise<'ok' | 'duplicate'>;
   listAliases(organizationId: string, mailboxId: string): Promise<AliasRecord[]>;

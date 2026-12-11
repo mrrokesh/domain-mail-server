@@ -1,5 +1,6 @@
 import crypto from 'node:crypto';
 import { quotaBytes, seatCap, withinCap } from '../billing/entitlements';
+import { openSecret, sealSecret } from '../crypto/aes';
 import { hashPassword, newOpaqueToken, passwordPolicyError } from '../crypto/password';
 import { ApiError } from '../errors';
 import { assertEmailVerified } from './email-verification';
@@ -18,6 +19,11 @@ import {
   type TenantContext,
 } from './access';
 import type { AuthMeta } from './auth';
+
+/** A random mailbox login password. Long enough to be unguessable, typed rarely, pasted often. */
+function newMailPassword(): string {
+  return `Mc_${crypto.randomBytes(18).toString('base64url')}!a1`;
+}
 
 const LOCAL_RE = /^[a-z0-9](?:[a-z0-9._+-]{0,62}[a-z0-9])?$/;
 const ASSIGNABLE_BY_ADMIN: OrgRole[] = ['member', 'helpdesk', 'read_only'];
@@ -221,6 +227,7 @@ export async function createMailbox(
   }
   const address = `${input.localPart}@${domain.domainName}`;
   const now = deps.now();
+  const mailPassword = newMailPassword();
   const mailbox: MailboxRecord = {
     id: crypto.randomUUID(),
     organizationId: tenant.org.id,
@@ -232,6 +239,7 @@ export async function createMailbox(
     quotaBytes: quotaBytes(tenant.limits.storageGbPerSeat),
     usedBytes: 0,
     archiveAutoExpand: tenant.limits.archiveAutoExpand,
+    mailPasswordEnc: sealSecret(deps.config.dataEncryptionKey, mailPassword),
     createdAt: now,
   };
   const saved = await deps.store.insertMailbox(mailbox);
@@ -243,6 +251,7 @@ export async function createMailbox(
     address,
     kind: mailbox.kind,
     quotaMb: Math.round(mailbox.quotaBytes / (1024 * 1024)),
+    password: mailPassword,
   });
   await writeAudit(deps.store, {
     at: now,
@@ -428,6 +437,7 @@ export async function ensurePrimaryMailbox(
   const subscription = await deps.store.findSubscription(org.id);
   const plan = subscription ? await deps.store.findPlanById(subscription.planId) : null;
   if (!subscription || !plan) return;
+  const primaryPassword = newMailPassword();
   const mailbox: MailboxRecord = {
     id: crypto.randomUUID(),
     organizationId: org.id,
@@ -439,6 +449,7 @@ export async function ensurePrimaryMailbox(
     quotaBytes: quotaBytes(effectiveLimits(plan, subscription).storageGbPerSeat),
     usedBytes: 0,
     archiveAutoExpand: false,
+    mailPasswordEnc: sealSecret(deps.config.dataEncryptionKey, primaryPassword),
     createdAt: now,
   };
   const saved = await deps.store.insertMailbox(mailbox);
@@ -450,6 +461,7 @@ export async function ensurePrimaryMailbox(
     address: mailbox.address,
     kind: mailbox.kind,
     quotaMb: Math.round(mailbox.quotaBytes / (1024 * 1024)),
+    password: primaryPassword,
   });
   await writeAudit(deps.store, {
     at: now,
@@ -475,4 +487,106 @@ export async function listAppPasswords(deps: AppDeps, tenant: TenantContext, mai
     revokedAt: row.revokedAt ? row.revokedAt.toISOString() : null,
     createdAt: row.createdAt.toISOString(),
   }));
+}
+
+/** What a person types into Outlook, Apple Mail or a phone to use this mailbox. */
+function mailAppSettings(deps: AppDeps, mailbox: MailboxRecord, password: string) {
+  const host = deps.config.mxHost; // the Mailcow host: it serves mail in and out
+  return {
+    mailboxId: mailbox.id,
+    address: mailbox.address,
+    username: mailbox.address,
+    password,
+    imap: { host, port: 993, security: 'SSL/TLS' },
+    smtp: { host, port: 587, security: 'STARTTLS' },
+  };
+}
+
+/** Only the mailbox's own user, and owners or user admins, may see or change its password. */
+function assertMailAccess(tenant: TenantContext, mailbox: MailboxRecord): void {
+  const admin = tenant.user.role === 'owner' || tenant.user.role === 'user_admin';
+  if (!admin && mailbox.userId !== tenant.user.id) throw new ApiError('API-AUTH-003');
+}
+
+async function storeMailPassword(
+  deps: AppDeps,
+  mailbox: MailboxRecord,
+  password: string,
+): Promise<void> {
+  // The mail server first: if it refuses, the stored password must not change.
+  if (deps.mail.setMailboxPassword) {
+    try {
+      await deps.mail.setMailboxPassword(mailbox.address, password);
+    } catch (error) {
+      console.warn(
+        '[mailbox] password change refused',
+        error instanceof Error ? error.message : error,
+      );
+      throw new ApiError('API-SRV-503');
+    }
+  }
+  await deps.store.setMailboxPassword(
+    mailbox.organizationId,
+    mailbox.id,
+    sealSecret(deps.config.dataEncryptionKey, password),
+  );
+}
+
+/**
+ * Shows the connection settings and password for one mailbox. Mailboxes created before
+ * passwords were stored get one generated here, the first time anyone asks.
+ */
+export async function getMailAccess(
+  deps: AppDeps,
+  tenant: TenantContext,
+  mailboxId: string,
+  meta: AuthMeta,
+) {
+  const mailbox = await deps.store.findMailbox(tenant.org.id, mailboxId);
+  if (!mailbox) throw new ApiError('API-RES-404');
+  assertMailAccess(tenant, mailbox);
+  let password = openSecret(deps.config.dataEncryptionKey, mailbox.mailPasswordEnc);
+  if (!password) {
+    password = newMailPassword();
+    await storeMailPassword(deps, mailbox, password);
+  }
+  await writeAudit(deps.store, {
+    at: deps.now(),
+    organizationId: tenant.org.id,
+    actorUserId: tenant.user.id,
+    requestId: meta.requestId,
+    action: 'mailbox.access_viewed',
+    targetType: 'mailbox',
+    targetId: mailbox.id,
+    ipAddress: meta.ip,
+    metadata: { address: mailbox.address },
+  });
+  return mailAppSettings(deps, mailbox, password);
+}
+
+/** Replaces the mailbox password. Every mail app using the old one has to sign in again. */
+export async function resetMailAccess(
+  deps: AppDeps,
+  tenant: TenantContext,
+  mailboxId: string,
+  meta: AuthMeta,
+) {
+  assertWritable(tenant.subscription, deps.now());
+  const mailbox = await deps.store.findMailbox(tenant.org.id, mailboxId);
+  if (!mailbox) throw new ApiError('API-RES-404');
+  assertMailAccess(tenant, mailbox);
+  const password = newMailPassword();
+  await storeMailPassword(deps, mailbox, password);
+  await writeAudit(deps.store, {
+    at: deps.now(),
+    organizationId: tenant.org.id,
+    actorUserId: tenant.user.id,
+    requestId: meta.requestId,
+    action: 'mailbox.password_reset',
+    targetType: 'mailbox',
+    targetId: mailbox.id,
+    ipAddress: meta.ip,
+    metadata: { address: mailbox.address },
+  });
+  return mailAppSettings(deps, mailbox, password);
 }

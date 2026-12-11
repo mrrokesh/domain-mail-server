@@ -3206,3 +3206,71 @@ table,
   padding-left: max(var(--gutter-mobile), env(safe-area-inset-left));
   padding-right: max(var(--gutter-mobile), env(safe-area-inset-right));
 }
+
+/* Mail app access: connection settings with copy buttons */
+.access-list {
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-card);
+  padding: var(--space-2) var(--space-4);
+}
+
+.access-head {
+  padding-block: var(--space-3) var(--space-1);
+}
+
+.access-row {
+  display: grid;
+  grid-template-columns: 96px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: 52px;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.access-row:last-of-type {
+  border-bottom: 0;
+}
+
+.access-label {
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--color-text-secondary);
+}
+
+.access-value {
+  overflow-wrap: anywhere;
+  user-select: all;
+}
+
+.access-actions {
+  display: flex;
+  gap: var(--space-1);
+}
+
+.access-icon {
+  min-width: var(--touch-target);
+  min-height: var(--touch-target);
+  padding: 0;
+  justify-content: center;
+}
+
+.access-note {
+  padding-block: var(--space-2) var(--space-3);
+}
+
+.access-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+@media (max-width: 480px) {
+  .access-row {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .access-label {
+    grid-column: 1 / -1;
+    padding-top: var(--space-2);
+  }
+}

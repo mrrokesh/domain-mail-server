@@ -8,7 +8,7 @@
     "start": "tsx src/index.ts",
     "worker": "tsx src/workers/index.ts",
     "typecheck": "tsc --noEmit",
-    "test": "tsx --test src/server.test.ts src/crypto/password.test.ts src/schema.test.ts src/phase1.test.ts src/v1/v1.test.ts src/v2/v2.test.ts src/mail-workspace.test.ts src/portals.test.ts src/mail/http-stalwart.test.ts src/mail/mailcow-submit.test.ts src/mail/imap-store.test.ts src/security-fixes.test.ts src/onboarding.test.ts",
+    "test": "tsx --test src/server.test.ts src/crypto/password.test.ts src/schema.test.ts src/phase1.test.ts src/v1/v1.test.ts src/v2/v2.test.ts src/mail-workspace.test.ts src/portals.test.ts src/mail/http-stalwart.test.ts src/mail/mailcow-submit.test.ts src/mail/imap-store.test.ts src/mail-access.test.ts src/security-fixes.test.ts src/onboarding.test.ts",
     "db:migrate": "tsx src/db/migrate.ts",
     "build": "tsc --noEmit"
   },

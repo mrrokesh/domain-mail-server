@@ -342,6 +342,11 @@ export class MemoryStore implements ControlStore {
     return row ? clone(row) : null;
   }
 
+  async setMailboxPassword(organizationId: string, id: string, sealed: string): Promise<void> {
+    const row = this.mailboxes.get(id);
+    if (row && row.organizationId === organizationId) row.mailPasswordEnc = sealed;
+  }
+
   async countMailboxesByKind(organizationId: string, kind: MailboxKind): Promise<number> {
     return [...this.mailboxes.values()].filter(
       (row) => row.organizationId === organizationId && row.kind === kind,

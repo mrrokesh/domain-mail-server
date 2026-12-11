@@ -62,6 +62,11 @@ export interface SmtpSubmission {
   imapPort?: number;
   /** Reads and files mail for a mailbox. Defaults to IMAP against `host`. Tests supply a fake. */
   store?: MailboxStore;
+  /**
+   * Returns the stored password of a mailbox, or null if none is stored yet. When null the
+   * password derived from `secret` is used (mailboxes created before passwords were stored).
+   */
+  passwordFor?: (address: string) => Promise<string | null>;
   /** Builds a transport authenticated as one mailbox. Defaults to nodemailer over STARTTLS. */
   transport?: (user: string, pass: string) => SmtpTransport;
 }
@@ -111,8 +116,17 @@ export class HttpMailcowPlane implements MailPlane {
   private store: MailboxStore | null = null;
   private readonly lists = new Map<string, { at: number; rows: Promise<ImapRow[]> }>();
 
-  private async setMailboxPassword(address: string): Promise<void> {
-    const password = this.mailboxPassword(address);
+  private async currentPassword(address: string): Promise<string> {
+    const stored = await this.smtp?.passwordFor?.(address.toLowerCase());
+    return stored ?? this.mailboxPassword(address);
+  }
+
+  /** Puts the password the app will use for this mailbox onto Mailcow (self-heal). */
+  private async healMailboxPassword(address: string): Promise<void> {
+    await this.setMailboxPassword(address, await this.currentPassword(address));
+  }
+
+  async setMailboxPassword(address: string, password: string): Promise<void> {
     const body = await this.request('POST', '/edit/mailbox', {
       items: [address],
       attr: { password, password2: password, active: '1' },
@@ -155,7 +169,7 @@ export class HttpMailcowPlane implements MailPlane {
           socketTimeout: 30_000,
         }));
     const send = async () => {
-      const info = await make(user, this.mailboxPassword(user)).sendMail({
+      const info = await make(user, await this.currentPassword(user)).sendMail({
         from: input.from,
         to: input.to,
         subject: input.subject,
@@ -175,7 +189,7 @@ export class HttpMailcowPlane implements MailPlane {
     }
     // Mailboxes made before passwords were derived have an unknown one. Set it once and retry.
     try {
-      await this.setMailboxPassword(user);
+      await this.healMailboxPassword(user);
       await send();
       return identity;
     } catch (error) {
@@ -204,6 +218,7 @@ export class HttpMailcowPlane implements MailPlane {
     address: string;
     kind: MailboxKind;
     quotaMb?: number;
+    password?: string;
   }): Promise<{ syncStatus: 'synced' | 'pending' }> {
     await this.mirror.ensurePrincipal(input);
     const address = input.address.toLowerCase();
@@ -212,9 +227,11 @@ export class HttpMailcowPlane implements MailPlane {
       await this.ensureDomain(domainName, domainName);
       const existing = await this.getMailbox(address);
       if (existing) return;
-      const password = this.smtp
-        ? this.mailboxPassword(address)
-        : `Mc_${crypto.randomBytes(18).toString('base64url')}!a1`;
+      const password =
+        input.password ??
+        (this.smtp
+          ? this.mailboxPassword(address)
+          : `Mc_${crypto.randomBytes(18).toString('base64url')}!a1`);
       const body = await this.request('POST', '/add/mailbox', {
         active: '1',
         domain: domainName,
@@ -404,12 +421,12 @@ export class HttpMailcowPlane implements MailPlane {
   ): Promise<T> {
     const user = address.toLowerCase();
     try {
-      return await run(user, this.mailboxPassword(user));
+      return await run(user, await this.currentPassword(user));
     } catch (error) {
       if (!isImapAuthFailure(error) && !isAuthFailure(error)) throw error;
     }
-    await this.setMailboxPassword(user);
-    return run(user, this.mailboxPassword(user));
+    await this.healMailboxPassword(user);
+    return run(user, await this.currentPassword(user));
   }
 
   private async ensureDomain(domainName: string, description: string): Promise<void> {

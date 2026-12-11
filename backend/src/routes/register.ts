@@ -69,6 +69,8 @@ import {
 import {
   createAlias,
   createAppPassword,
+  getMailAccess,
+  resetMailAccess,
   createDelegation,
   createMailbox,
   createUserAccount,
@@ -742,6 +744,21 @@ export function registerApi(app: FastifyInstance): void {
       canSendOnBehalf: body.canSendOnBehalf ?? false,
     });
     return reply.code(201).send(created);
+  });
+
+  // Connection settings and password for Outlook, Apple Mail or a phone. Never cached.
+  app.get('/api/v1/mailboxes/:id/mail-access', async (request, reply) => {
+    const tenant = await loadTenant(request, 'session');
+    const params = parseBody(z.object({ id: z.string().uuid() }), request.params);
+    const access = await getMailAccess(app.deps, tenant, params.id, meta(request));
+    return reply.header('cache-control', 'no-store').send(access);
+  });
+
+  app.post('/api/v1/mailboxes/:id/mail-access/reset', async (request, reply) => {
+    const tenant = await loadTenant(request, 'session');
+    const params = parseBody(z.object({ id: z.string().uuid() }), request.params);
+    const access = await resetMailAccess(app.deps, tenant, params.id, meta(request));
+    return reply.header('cache-control', 'no-store').send(access);
   });
 
   app.post('/api/v1/mailboxes/:id/app-passwords', async (request, reply) => {

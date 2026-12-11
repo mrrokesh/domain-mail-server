@@ -1,5 +1,6 @@
 import postgres from 'postgres';
 import { loadConfig, loadEnvFile } from './config';
+import { openSecret } from './crypto/aes';
 import { createPostgresStore } from './db/postgres-store';
 import { createPostgresWorkspace } from './db/postgres-workspace';
 import { LiveDns } from './dns/lookup';
@@ -56,6 +57,10 @@ const mail =
               host: process.env.MAILCOW_SMTP_HOST || new URL(mailcowApiUrl).hostname,
               port: Number(process.env.MAILCOW_SMTP_PORT || 587),
               secret: config.dataEncryptionKey,
+              passwordFor: async (address) => {
+                const mailbox = await store.findMailboxByAddress(address);
+                return openSecret(config.dataEncryptionKey, mailbox?.mailPasswordEnc);
+              },
             },
       )
     : process.env.MAIL_PLANE === 'http' && token.length > 0 && !token.includes('CHANGE_ME')

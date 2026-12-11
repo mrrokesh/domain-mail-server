@@ -15,6 +15,7 @@ import {
   Reply,
   ReplyAll,
   Send,
+  KeyRound,
   Settings,
   ShieldAlert,
   ShieldCheck,
@@ -41,6 +42,7 @@ import {
 } from '../../lib/schemas';
 import { useSession } from '../../lib/session';
 import { useDocumentTitle } from '../../lib/use-document-title';
+import { MailAccessSheet } from './mail-access-sheet';
 import { MessageFrame, blockedImageCount } from './message-frame';
 
 const FOLDER_LABEL: Record<FolderId, string> = {
@@ -185,6 +187,7 @@ export function MailPage() {
   const [pane, setPane] = useState<'folders' | 'list' | 'read'>(requested ? 'read' : 'list');
   const [composeOpen, setComposeOpen] = useState(false);
   const [rulesOpen, setRulesOpen] = useState(false);
+  const [accessOpen, setAccessOpen] = useState(false);
   const [showImages, setShowImages] = useState(false);
   const [to, setTo] = useState('');
   const [subject, setSubject] = useState('');
@@ -608,6 +611,15 @@ export function MailPage() {
           >
             <Icon icon={Settings} size={16} />
             <span>Rules &amp; signature</span>
+          </button>
+          <button
+            type="button"
+            className="btn btn-quiet btn-sm"
+            style={{ width: '100%', marginTop: 4 }}
+            onClick={() => setAccessOpen(true)}
+          >
+            <Icon icon={KeyRound} size={16} />
+            <span>Use in another app</span>
           </button>
         </div>
 
@@ -1140,6 +1152,12 @@ export function MailPage() {
           ) : null}
         </div>
       </Sheet>
+
+      <MailAccessSheet
+        open={accessOpen}
+        onClose={() => setAccessOpen(false)}
+        mailboxes={mailboxes}
+      />
 
       {toast ? (
         <div className="toast-bar" role="status" aria-live="polite">

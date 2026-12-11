@@ -38,7 +38,11 @@ export interface MailPlane {
     kind: MailboxKind;
     /** Plan quota for this mailbox, in MB. Engines that enforce quotas use it. */
     quotaMb?: number;
+    /** Password the mailbox is created with, so mail apps and this app can log in. */
+    password?: string;
   }): Promise<{ syncStatus: 'synced' | 'pending' }>;
+  /** Changes the login password of an existing mailbox. Engines without logins omit it. */
+  setMailboxPassword?(address: string, password: string): Promise<void>;
   /**
    * Engines that sign outgoing mail with their own DKIM key (Mailcow) implement this so the
    * record we show the customer is the key that actually signs. Absent means this app's own

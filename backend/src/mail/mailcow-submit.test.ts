@@ -176,3 +176,46 @@ test('a sent message that cannot be filed in Sent is still delivered and kept in
   assert.equal(sent.length, 1);
   assert.ok(result.id);
 });
+
+test('a stored mailbox password is used to log in, instead of the derived one', async () => {
+  const used: string[] = [];
+  const plane = new HttpMailcowPlane(
+    'https://mail.example/api/v1',
+    'key',
+    (async () => ({ ok: true, text: async () => '[]' })) as unknown as typeof fetch,
+    '3072',
+    {
+      host: 'mail.example',
+      port: 587,
+      secret: SECRET,
+      store: fakeStore().store,
+      passwordFor: async (address) =>
+        address === 'ada@northwind.example' ? 'stored-secret' : null,
+      transport: (_user, pass): SmtpTransport => ({
+        async sendMail(mail) {
+          used.push(pass);
+          return { accepted: mail.to };
+        },
+      }),
+    },
+  );
+  await plane.submitMessage(message);
+  await plane.submitMessage({ ...message, mailboxAddress: 'bob@northwind.example' });
+  assert.equal(used[0], 'stored-secret');
+  assert.match(
+    used[1] ?? '',
+    /^Mc_/,
+    'a mailbox with nothing stored falls back to the derived one',
+  );
+});
+
+test('changing a mailbox password sends it to Mailcow for that mailbox only', async () => {
+  const { plane, apiCalls } = setup(() => null);
+  await plane.setMailboxPassword('ada@northwind.example', 'brand-new-secret');
+  const call = apiCalls.find((row) => row.path === '/edit/mailbox');
+  assert.ok(call);
+  const body = call.body as { items: string[]; attr: { password: string; password2: string } };
+  assert.deepEqual(body.items, ['ada@northwind.example']);
+  assert.equal(body.attr.password, 'brand-new-secret');
+  assert.equal(body.attr.password2, 'brand-new-secret');
+});

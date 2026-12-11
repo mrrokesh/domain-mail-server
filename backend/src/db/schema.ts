@@ -252,6 +252,7 @@ export const mailboxes = pgTable('mailboxes', {
   usedBytes: integer('used_bytes').notNull().default(0),
   archiveAutoExpand: boolean('archive_auto_expand').notNull().default(false),
   litigationHoldUntil: timestamp('litigation_hold_until', { withTimezone: true }),
+  mailPasswordEnc: text('mail_password_enc'),
   createdAt: timestamps.createdAt,
 });
 
