@@ -519,7 +519,7 @@ export class PostgresStore implements ControlStore {
     await this.inOrg(
       organizationId,
       (tx) =>
-        tx`update refresh_tokens set revoked_at = ${at} where id = ${id} and revoked_at is null`,
+        tx`update refresh_tokens set revoked_at = ${stamp(at)} where id = ${id} and revoked_at is null`,
     );
   }
 
@@ -527,7 +527,7 @@ export class PostgresStore implements ControlStore {
     await this.inOrg(
       organizationId,
       (tx) =>
-        tx`update refresh_tokens set revoked_at = ${at} where family_id = ${familyId} and revoked_at is null`,
+        tx`update refresh_tokens set revoked_at = ${stamp(at)} where family_id = ${familyId} and revoked_at is null`,
     );
   }
 
@@ -535,7 +535,7 @@ export class PostgresStore implements ControlStore {
     await this.inOrg(
       organizationId,
       (tx) =>
-        tx`update refresh_tokens set revoked_at = ${at} where user_id = ${userId} and revoked_at is null`,
+        tx`update refresh_tokens set revoked_at = ${stamp(at)} where user_id = ${userId} and revoked_at is null`,
     );
   }
 
@@ -585,7 +585,7 @@ export class PostgresStore implements ControlStore {
   async markResetUsed(organizationId: string, id: string, at: Date): Promise<void> {
     await this.inOrg(
       organizationId,
-      (tx) => tx`update password_reset_tokens set used_at = ${at} where id = ${id}`,
+      (tx) => tx`update password_reset_tokens set used_at = ${stamp(at)} where id = ${id}`,
     );
   }
 
@@ -704,7 +704,7 @@ export class PostgresStore implements ControlStore {
         dmarc_verified = ${next.dmarcVerified}, mta_sts_enabled = ${next.mtaStsEnabled},
         deliverability_score = ${next.deliverabilityScore},
         catch_all_mailbox_id = ${next.catchAllMailboxId},
-        last_dns_checked_at = ${next.lastDnsCheckedAt}
+        last_dns_checked_at = ${stamp(next.lastDnsCheckedAt)}
       where id = ${id}
     `,
     );
@@ -901,7 +901,7 @@ export class PostgresStore implements ControlStore {
     const rows = await this.inOrg(
       organizationId,
       (tx) =>
-        tx`select * from audit_logs where created_at >= ${since} order by created_at desc limit 200`,
+        tx`select * from audit_logs where created_at >= ${stamp(since)} order by created_at desc limit 200`,
     );
     return rows.map((item) => {
       const row = asRow(item) as Row;
@@ -1187,7 +1187,7 @@ export class PostgresStore implements ControlStore {
     const rows = await this.inOrg(
       organizationId,
       (tx) =>
-        tx`update app_passwords set revoked_at = ${at} where id = ${id} and mailbox_id = ${mailboxId} returning id`,
+        tx`update app_passwords set revoked_at = ${stamp(at)} where id = ${id} and mailbox_id = ${mailboxId} returning id`,
     );
     return rows.length > 0;
   }
