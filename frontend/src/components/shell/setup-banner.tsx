@@ -9,6 +9,7 @@ const schema = z.object({
   complete: z.boolean(),
   nextStep: z.string().nullable(),
   domains: z.array(z.object({ ready: z.boolean() })),
+  mailboxes: z.object({ count: z.number() }),
 });
 
 const COPY: Record<string, string> = {
@@ -16,8 +17,6 @@ const COPY: Record<string, string> = {
   dns: 'Finish your DNS records so mail can be sent and received.',
   mailbox: 'Create your first mailbox.',
 };
-
-export const ONBOARDING_SKIP_KEY = 'mrrokesh.onboarding.skip';
 
 function useOnboarding() {
   const { user } = useSession();
@@ -37,18 +36,16 @@ function useOnboarding() {
 }
 
 /**
- * Sends owners and admins to the setup wizard before the workspace, like Zoho does. With no domain
- * at all there is nothing to read or send yet, so that always redirects. Later unfinished steps
- * (DNS, first mailbox) redirect once per session so a person waiting on DNS can still use mail.
+ * Owners and admins cannot use the workspace until a domain is added and the first mailbox
+ * exists, like Zoho: there is nothing to read or send before that. Waiting on DNS is fine, so
+ * only the domain and the mailbox are required here; the banner keeps reminding about DNS.
  */
 export function OnboardingGate({ children }: { children: ReactNode }) {
   const { allowed, status } = useOnboarding();
   if (!allowed || status.isError) return <>{children}</>;
   if (status.isPending) return null;
-  const { complete, nextStep } = status.data;
-  const skipped = sessionStorage.getItem(ONBOARDING_SKIP_KEY) === '1';
-  if (complete || !nextStep || skipped) return <>{children}</>;
-  if (nextStep !== 'add_domain') sessionStorage.setItem(ONBOARDING_SKIP_KEY, '1');
+  const { domains, mailboxes } = status.data;
+  if (domains.length > 0 && mailboxes.count > 0) return <>{children}</>;
   return <Navigate to="/onboarding" replace />;
 }
 
