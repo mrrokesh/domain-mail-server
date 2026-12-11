@@ -14,7 +14,7 @@
 
   /* Typography */
   --font-heading: 'Satoshi', -apple-system, BlinkMacSystemFont, sans-serif;
-  --font-body: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-body: 'Inter', 'Inter Variable', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
   --tracking-heading: -0.02em;
   --measure-max: 70ch;
 
@@ -30,15 +30,15 @@
   --font-size-h3: 28px;
   --line-height-h3: 34px;
   --font-weight-h3: 600;
-  --font-size-body-lg: 21px;
-  --line-height-body-lg: 32px;
+  --font-size-body-lg: 19px;
+  --line-height-body-lg: 30px;
   --font-weight-body-lg: 400;
-  --font-size-body: 17px;
-  --line-height-body: 26px;
+  --font-size-body: 16px;
+  --line-height-body: 24px;
   --font-weight-body: 400;
   --font-size-caption: 14px;
   --line-height-caption: 20px;
-  --font-weight-caption: 500;
+  --font-weight-caption: 400;
 
   /* Spacing scale (4pt base) */
   --space-1: 4px;

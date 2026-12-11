@@ -138,7 +138,7 @@ export function WorkspaceShell() {
             aria-label="Open command palette"
           >
             <span className="cluster-2">
-              <Icon icon={Search} size={15} />
+              <Icon icon={Search} size={16} />
               <span className="cmdk-trigger-label">Jump to mail, domains, users...</span>
             </span>
             <kbd className="kbd">Ctrl K</kbd>

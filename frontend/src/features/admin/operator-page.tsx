@@ -323,7 +323,7 @@ export function OperatorPage() {
                             className="btn btn-quiet btn-sm"
                             onClick={() => void inspectOrg(org.id)}
                           >
-                            <Icon icon={Eye} size={14} />
+                            <Icon icon={Eye} size={16} />
                             <span>Inspect</span>
                           </button>
                           <button
@@ -351,7 +351,7 @@ export function OperatorPage() {
 
           <section className="card stack">
             <div className="cluster-2">
-              <Icon icon={ShieldAlert} size={18} />
+              <Icon icon={ShieldAlert} size={20} />
               <h2 className="h3">Abuse &amp; IP pool queue</h2>
             </div>
             <form className="cluster" onSubmit={(event) => void createAlert(event)}>

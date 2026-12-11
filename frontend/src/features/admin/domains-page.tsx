@@ -149,7 +149,7 @@ export function DomainsPage() {
           </p>
         </div>
         <button type="button" className="btn btn-primary" onClick={() => setOpen(true)}>
-          <Icon icon={Plus} size={17} />
+          <Icon icon={Plus} size={16} />
           <span>Add domain</span>
         </button>
       </div>
@@ -268,12 +268,12 @@ export function DomainsPage() {
                         setMbxOpen(true);
                       }}
                     >
-                      <Icon icon={MailPlus} size={15} />
+                      <Icon icon={MailPlus} size={16} />
                       <span>Create mailbox</span>
                     </button>
                     <Link className="btn btn-primary btn-sm" to={`/admin/domains/${selected.id}`}>
                       <span>Open DNS wizard</span>
-                      <Icon icon={ArrowRight} size={15} />
+                      <Icon icon={ArrowRight} size={16} />
                     </Link>
                   </div>
                 </div>
@@ -312,7 +312,7 @@ export function DomainsPage() {
                             >
                               {check.status === 'ready' ? (
                                 <>
-                                  <Icon icon={CheckCircle2} size={12} />
+                                  <Icon icon={CheckCircle2} size={16} />
                                   <span>Ready</span>
                                 </>
                               ) : check.status === 'fail' ? (

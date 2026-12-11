@@ -102,7 +102,7 @@ export function DnsWizardPage() {
       <div className="spread">
         <div className="stack-2">
           <Link className="caption muted cluster-2" to="/admin/domains">
-            <Icon icon={ArrowLeft} size={14} />
+            <Icon icon={ArrowLeft} size={16} />
             <span>Back to domains</span>
           </Link>
           <h1 className="h2 break">{domain.name}</h1>
@@ -159,12 +159,12 @@ export function DnsWizardPage() {
                 >
                   {check.status === 'ready' ? (
                     <>
-                      <Icon icon={CheckCircle2} size={12} />
+                      <Icon icon={CheckCircle2} size={16} />
                       <span>Ready</span>
                     </>
                   ) : check.status === 'fail' ? (
                     <>
-                      <Icon icon={ShieldAlert} size={12} />
+                      <Icon icon={ShieldAlert} size={16} />
                       <span>Needs record</span>
                     </>
                   ) : (
@@ -183,7 +183,7 @@ export function DnsWizardPage() {
                 style={{ justifyContent: 'flex-start', paddingInline: 0 }}
                 onClick={() => setPane('list')}
               >
-                <Icon icon={ArrowLeft} size={15} />
+                <Icon icon={ArrowLeft} size={16} />
                 <span>Back to records</span>
               </button>
 
@@ -223,7 +223,7 @@ export function DnsWizardPage() {
                       aria-label={`Copy ${selected.label} host`}
                       onClick={() => void onCopy(`${selected.id}-host`, selected.host)}
                     >
-                      <Icon icon={copiedId === `${selected.id}-host` ? Check : Copy} size={15} />
+                      <Icon icon={copiedId === `${selected.id}-host` ? Check : Copy} size={16} />
                     </button>
                   </div>
                 </div>
@@ -244,7 +244,7 @@ export function DnsWizardPage() {
                       aria-label={`Copy ${selected.label} value`}
                       onClick={() => void onCopy(selected.id, selected.value)}
                     >
-                      <Icon icon={copiedId === selected.id ? Check : Copy} size={15} />
+                      <Icon icon={copiedId === selected.id ? Check : Copy} size={16} />
                     </button>
                   </div>
                 </div>

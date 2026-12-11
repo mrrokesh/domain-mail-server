@@ -119,7 +119,7 @@ export function CalendarPage() {
           className="btn btn-primary folder-compose"
           onClick={() => setOpen(true)}
         >
-          <Icon icon={Plus} size={17} />
+          <Icon icon={Plus} size={16} />
           <span>Add event</span>
         </button>
         <div className="pane-note stack-2">
@@ -152,7 +152,7 @@ export function CalendarPage() {
               aria-label="Previous month"
               onClick={() => shift(-1)}
             >
-              <Icon icon={ChevronLeft} size={18} />
+              <Icon icon={ChevronLeft} size={20} />
             </button>
             <h2 className="h3">{formatMonth(cursor)}</h2>
             <button
@@ -161,7 +161,7 @@ export function CalendarPage() {
               aria-label="Next month"
               onClick={() => shift(1)}
             >
-              <Icon icon={ChevronRight} size={18} />
+              <Icon icon={ChevronRight} size={20} />
             </button>
           </div>
           <button
@@ -279,12 +279,12 @@ export function CalendarPage() {
                   </Badge>
                 </div>
                 <p className="caption muted cluster-2">
-                  <Icon icon={Clock} size={14} />
+                  <Icon icon={Clock} size={16} />
                   <span>{item.start && item.end ? `${item.start} – ${item.end}` : 'All day'}</span>
                 </p>
                 {item.location ? (
                   <p className="caption muted cluster-2">
-                    <Icon icon={MapPin} size={14} />
+                    <Icon icon={MapPin} size={16} />
                     <span>{item.location}</span>
                   </p>
                 ) : null}

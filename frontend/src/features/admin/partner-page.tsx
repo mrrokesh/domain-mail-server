@@ -231,7 +231,7 @@ export function PartnerPage() {
           style={{ flexShrink: 0 }}
           onClick={() => setOpenTenant(true)}
         >
-          <Icon icon={Plus} size={17} />
+          <Icon icon={Plus} size={16} />
           <span>Provision tenant</span>
         </button>
       </div>
@@ -334,7 +334,7 @@ export function PartnerPage() {
                               className="btn btn-quiet btn-sm"
                               onClick={() => void actAsAdmin(t.id)}
                             >
-                              <Icon icon={ShieldCheck} size={14} />
+                              <Icon icon={ShieldCheck} size={16} />
                               <span>Act as admin</span>
                             </button>
                             <button
@@ -357,7 +357,7 @@ export function PartnerPage() {
           <div className="two-col">
             <section className="card stack">
               <div className="cluster-2">
-                <Icon icon={KeyRound} size={18} />
+                <Icon icon={KeyRound} size={20} />
                 <h2 className="h3">Partner tier &amp; legal entity</h2>
               </div>
               <form className="stack" onSubmit={(event) => void saveProfile(event)}>
@@ -417,7 +417,7 @@ export function PartnerPage() {
 
           <section className="card stack">
             <div className="cluster-2">
-              <Icon icon={Webhook} size={18} />
+              <Icon icon={Webhook} size={20} />
               <h2 className="h3">Provisioning webhooks</h2>
             </div>
             <form className="cluster" onSubmit={(event) => void addWebhook(event)}>
@@ -451,7 +451,7 @@ export function PartnerPage() {
                       aria-label="Delete webhook"
                       onClick={() => void removeWebhook(hook.id)}
                     >
-                      <Icon icon={Trash2} size={15} />
+                      <Icon icon={Trash2} size={16} />
                     </button>
                   </div>
                 ))}

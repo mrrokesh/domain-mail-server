@@ -110,7 +110,7 @@ export function ContactsPage() {
           className="btn btn-primary folder-compose"
           onClick={() => setOpen(true)}
         >
-          <Icon icon={UserPlus} size={17} />
+          <Icon icon={UserPlus} size={16} />
           <span>Add contact</span>
         </button>
         <div className="folder-list">
@@ -127,7 +127,7 @@ export function ContactsPage() {
               }}
             >
               <span className="cluster-2">
-                <Icon icon={item.id === 'directory' ? Building2 : Users} size={17} />
+                <Icon icon={item.id === 'directory' ? Building2 : Users} size={16} />
                 <span>{item.label}</span>
               </span>
             </button>
@@ -201,7 +201,7 @@ export function ContactsPage() {
                 className="btn btn-primary btn-sm"
                 to={`/mail?compose=1&to=${encodeURIComponent(selected.email)}`}
               >
-                <Icon icon={Mail} size={15} />
+                <Icon icon={Mail} size={16} />
                 <span>Send mail</span>
               </Link>
             </div>

@@ -45,7 +45,7 @@ export function Sheet({
           aria-label="Close dialog"
           onClick={onClose}
         >
-          <Icon icon={X} size={18} />
+          <Icon icon={X} size={20} />
         </button>
       </div>
       {children}

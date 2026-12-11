@@ -119,7 +119,7 @@ export function AiPage() {
             className="chip"
             onClick={() => setPrompt(preset.prompt)}
           >
-            <Icon icon={Sparkles} size={13} />
+            <Icon icon={Sparkles} size={16} />
             <span>{preset.label}</span>
           </button>
         ))}
@@ -175,7 +175,7 @@ export function AiPage() {
                   window.setTimeout(() => setCopied(false), 1800);
                 }}
               >
-                <Icon icon={copied ? Check : Copy} size={14} />
+                <Icon icon={copied ? Check : Copy} size={16} />
                 <span>{copied ? 'Copied' : 'Copy'}</span>
               </button>
             ) : null}

@@ -101,7 +101,7 @@ export function UpcomingBookings() {
                 className="btn btn-quiet btn-sm"
                 onClick={() => void join(item.id)}
               >
-                <Icon icon={Video} size={14} />
+                <Icon icon={Video} size={16} />
                 <span>Join</span>
               </button>
             </div>

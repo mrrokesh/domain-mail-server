@@ -42,7 +42,7 @@ export function ForgotPage() {
       <>
         <header className="auth-head">
           <span className="verify-icon" aria-hidden="true">
-            <Icon icon={MailCheck} size={28} />
+            <Icon icon={MailCheck} size={24} />
           </span>
           <h1 className="h3">Check your email</h1>
           <p className="muted" role="status">

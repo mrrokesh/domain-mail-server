@@ -34,6 +34,9 @@ body {
   font-weight: var(--font-weight-body);
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+  font-synthesis: none;
+  font-feature-settings: 'cv11', 'ss03';
   caret-color: var(--color-brand);
 }
 
@@ -406,10 +409,14 @@ html[data-theme='dark'] .btn-primary:hover:not(:disabled) {
   min-height: var(--control-height);
   padding-inline: var(--space-3);
   border-radius: var(--radius-input);
-  border: 1px solid var(--color-border);
+  border: 1px solid var(--color-field-border);
   background: var(--color-bg);
-  font-size: var(--font-size-caption);
-  transition: border-color var(--duration-fast) var(--ease-calm);
+  /* 16px stops iOS Safari from zooming the page when a field is focused. */
+  font-size: 16px;
+  line-height: 24px;
+  transition:
+    border-color var(--duration-fast) var(--ease-calm),
+    box-shadow var(--duration-fast) var(--ease-calm);
 }
 
 .input:hover,
@@ -420,6 +427,13 @@ html[data-theme='dark'] .btn-primary:hover:not(:disabled) {
 
 .input-compact {
   min-height: 38px;
+  font-size: var(--font-size-caption);
+}
+
+@media (max-width: 767px) {
+  .input-compact {
+    font-size: 16px;
+  }
 }
 
 .textarea {
@@ -2282,25 +2296,20 @@ tbody tr:hover {
 
 /* First-run setup, email verification, and the workspace "finish setup" banner. */
 .onboard-main {
-  width: min(100%, 880px);
+  width: min(100%, 1040px);
   margin: 0 auto;
-  padding: var(--space-8) var(--gutter-mobile) var(--space-16);
+  padding: var(--space-6) var(--gutter-mobile) var(--space-16);
 }
 
 .onboard-card {
   display: grid;
   gap: var(--space-6);
-  padding: var(--space-8);
-  background: var(--color-bg);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-card);
-  box-shadow: var(--shadow-soft);
 }
 
 .stepper {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2) var(--space-6);
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-2);
   margin: 0;
   padding: 0;
   list-style: none;
@@ -2331,8 +2340,27 @@ tbody tr:hover {
   height: 28px;
   border-radius: var(--radius-pill);
   border: 1.5px solid var(--color-border);
-  font-size: 13px;
+  font-size: var(--font-size-caption);
   font-weight: 600;
+  flex-shrink: 0;
+  background: var(--color-bg);
+}
+
+.step-text {
+  display: grid;
+  text-align: left;
+}
+
+.step-label {
+  font-weight: 600;
+  line-height: 20px;
+}
+
+.step-sub {
+  display: none;
+  font-size: var(--font-size-caption);
+  font-weight: 400;
+  color: var(--color-text-secondary);
 }
 
 .step-here .step-button {
@@ -2504,10 +2532,6 @@ tbody tr:hover {
 }
 
 @media (max-width: 600px) {
-  .onboard-card {
-    padding: var(--space-4);
-  }
-
   .address-row {
     grid-template-columns: 1fr;
   }
@@ -2829,5 +2853,252 @@ button.auth-link {
     border-radius: 50%;
     background: color-mix(in srgb, var(--color-brand) 14%, var(--color-surface));
     color: color-mix(in srgb, var(--color-brand) 80%, var(--color-text-primary));
+  }
+}
+
+/* Foundations: readable type, visible form fields, consistent numerals. */
+:root {
+  /* Form fields need 3:1 against the page (WCAG 1.4.11); the hairline token is too faint for that. */
+  --color-field-border: color-mix(in srgb, var(--color-text-primary) 45%, transparent);
+}
+
+p,
+li,
+dd {
+  text-wrap: pretty;
+}
+
+.mono,
+code,
+table,
+.tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+.field-label {
+  font-weight: 500;
+}
+
+/* Setup wizard: progress rail on desktop, a compact segmented bar on phones. */
+.setup-shell {
+  min-height: 100dvh;
+}
+
+.setup-top {
+  max-width: 1040px;
+  margin: 0 auto;
+  padding-inline: var(--gutter-mobile);
+}
+
+.setup-top-inner {
+  display: contents;
+}
+
+.setup-top .nav-tools {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.setup {
+  display: grid;
+  gap: var(--space-6);
+}
+
+.setup-rail {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.setup-rail-title,
+.setup-rail-foot {
+  display: none;
+}
+
+.setup-body {
+  display: grid;
+  gap: var(--space-8);
+  align-content: start;
+  min-width: 0;
+}
+
+/* Phone: three segments, the current step named underneath. */
+.setup-rail .step {
+  border-top: 3px solid var(--color-border);
+  padding-top: var(--space-2);
+}
+
+.setup-rail .step-done {
+  border-top-color: var(--color-success);
+}
+
+.setup-rail .step-here {
+  border-top-color: var(--color-brand);
+}
+
+.setup-rail .step-dot {
+  display: none;
+}
+
+.setup-rail .step-button {
+  min-height: var(--touch-target);
+  align-items: flex-start;
+}
+
+.setup-rail .step-label {
+  font-size: var(--font-size-caption);
+}
+
+.setup-rail .step:not(.step-here) .step-label {
+  color: var(--color-text-secondary);
+  font-weight: 500;
+}
+
+@media (max-width: 599px) {
+  .setup-rail .step:not(.step-here) .step-text {
+    display: none;
+  }
+}
+
+.next-grid {
+  display: grid;
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.next-card {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  padding: var(--space-4);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-card);
+  color: inherit;
+  text-decoration: none;
+  transition: border-color var(--duration-fast) var(--ease-calm);
+}
+
+.next-card:hover {
+  border-color: color-mix(in srgb, var(--color-brand) 50%, transparent);
+}
+
+.next-card-primary {
+  border-color: color-mix(in srgb, var(--color-brand) 40%, transparent);
+  background: color-mix(in srgb, var(--color-brand) 6%, var(--color-bg));
+}
+
+.next-icon {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: var(--radius-input);
+  background: color-mix(in srgb, var(--color-brand) 12%, var(--color-bg));
+  color: color-mix(in srgb, var(--color-brand) 72%, var(--color-text-primary));
+  flex-shrink: 0;
+}
+
+.next-text {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+}
+
+@media (min-width: 900px) {
+  .setup {
+    grid-template-columns: 260px minmax(0, 1fr);
+    gap: var(--space-16);
+    align-items: start;
+  }
+
+  .setup-rail {
+    position: sticky;
+    top: var(--space-8);
+    gap: var(--space-6);
+  }
+
+  .setup-rail-title {
+    display: block;
+    margin: 0;
+    font-family: var(--font-heading);
+    font-weight: 600;
+    font-size: 20px;
+    line-height: 28px;
+  }
+
+  .setup-rail-foot {
+    display: block;
+    margin: 0;
+  }
+
+  .setup-body {
+    max-width: 680px;
+  }
+
+  .stepper {
+    grid-template-columns: 1fr;
+    gap: var(--space-1);
+  }
+
+  .setup-rail .step {
+    border-top: 0;
+    padding-top: 0;
+  }
+
+  .setup-rail .step-dot {
+    display: inline-grid;
+  }
+
+  .setup-rail .step-button {
+    gap: var(--space-3);
+    align-items: center;
+    width: 100%;
+    padding: var(--space-2) var(--space-3);
+    margin-inline: calc(var(--space-3) * -1);
+    border-radius: var(--radius-input);
+  }
+
+  .setup-rail .step-here .step-button {
+    background: var(--color-surface);
+  }
+
+  .step-sub {
+    display: block;
+  }
+
+  .next-grid {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+.setup-step-title {
+  margin: 0;
+  font-family: var(--font-heading);
+  font-size: 22px;
+  line-height: 30px;
+  font-weight: 600;
+  letter-spacing: var(--tracking-heading);
+  text-wrap: balance;
+}
+
+.tips-records summary {
+  display: grid;
+  gap: var(--space-1);
+}
+
+.tips-body {
+  margin-top: var(--space-4);
+}
+
+.setup-rail .step-button {
+  width: 100%;
+}
+
+@media (max-width: 599px) {
+  .setup-body form .btn-primary {
+    width: 100%;
+    min-height: var(--control-height);
   }
 }

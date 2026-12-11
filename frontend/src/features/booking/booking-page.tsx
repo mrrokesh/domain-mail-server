@@ -108,7 +108,7 @@ export function BookingPage() {
           </p>
         </div>
         <button type="button" className="btn btn-primary" onClick={() => setOpen(true)}>
-          <Icon icon={Plus} size={17} />
+          <Icon icon={Plus} size={16} />
           <span>New booking page</span>
         </button>
       </div>
@@ -149,11 +149,11 @@ export function BookingPage() {
                   className="btn btn-quiet btn-sm"
                   onClick={() => void copyLink(item)}
                 >
-                  <Icon icon={copiedId === item.id ? Check : Copy} size={14} />
+                  <Icon icon={copiedId === item.id ? Check : Copy} size={16} />
                   <span>{copiedId === item.id ? 'Copied link' : 'Copy link'}</span>
                 </button>
                 <Link className="btn btn-quiet btn-sm" to={`/book/${item.slug}`}>
-                  <Icon icon={ExternalLink} size={14} />
+                  <Icon icon={ExternalLink} size={16} />
                   <span>Open public page</span>
                 </Link>
               </div>

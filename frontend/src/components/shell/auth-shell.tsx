@@ -51,7 +51,7 @@ export function AuthShell() {
             {PERKS.map((perk) => (
               <li key={perk}>
                 <span className="auth-perk-icon">
-                  <Icon icon={Check} size={14} />
+                  <Icon icon={Check} size={16} />
                 </span>
                 {perk}
               </li>

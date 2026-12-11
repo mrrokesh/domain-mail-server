@@ -211,7 +211,7 @@ export function PricingPage() {
                   <ul className="plan-list">
                     {plan.highlights.map((item) => (
                       <li key={item}>
-                        <Icon icon={Check} size={15} />
+                        <Icon icon={Check} size={16} />
                         <span>{item}</span>
                       </li>
                     ))}

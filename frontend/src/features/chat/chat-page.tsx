@@ -144,7 +144,7 @@ export function ChatPage() {
         <div className="pane-head">
           <h1 className="h3">Team Chat</h1>
           <button type="button" className="btn btn-primary btn-sm" onClick={() => setOpen(true)}>
-            <Icon icon={Plus} size={15} />
+            <Icon icon={Plus} size={16} />
             <span>New channel</span>
           </button>
         </div>
@@ -169,7 +169,7 @@ export function ChatPage() {
             onClick={() => setSelectedId(row.id)}
           >
             <span className="cluster-2 truncate">
-              <Icon icon={Hash} size={15} />
+              <Icon icon={Hash} size={16} />
               <span className="strong truncate">{row.title}</span>
             </span>
             <Badge>{row.kind}</Badge>
@@ -243,7 +243,7 @@ export function ChatPage() {
                   required
                 />
                 <button className="btn btn-primary" type="submit">
-                  <Icon icon={Send} size={15} />
+                  <Icon icon={Send} size={16} />
                   <span>Send</span>
                 </button>
               </div>

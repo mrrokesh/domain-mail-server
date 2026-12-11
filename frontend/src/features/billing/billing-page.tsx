@@ -94,7 +94,7 @@ function InvoiceCard({ invoice, issued }: { invoice: Checkout; issued: StoredInv
     <article className="invoice" aria-label="GST invoice">
       <div className="spread">
         <div className="cluster-2">
-          <Icon icon={Receipt} size={18} />
+          <Icon icon={Receipt} size={20} />
           <h2 className="h3">{issued ? `Tax invoice ${issued.invoiceNumber}` : 'GST proforma'}</h2>
         </div>
         <Badge tone={issued ? 'success' : 'brand'}>{issued ? 'Paid' : 'Pending payment'}</Badge>
@@ -141,7 +141,7 @@ function InvoiceCard({ invoice, issued }: { invoice: Checkout; issued: StoredInv
       <p className="caption muted">{invoice.note}</p>
       {issued ? (
         <p className="caption status-ready cluster-2">
-          <Icon icon={CheckCircle2} size={15} />
+          <Icon icon={CheckCircle2} size={16} />
           <span>Subscription marked paid and active.</span>
         </p>
       ) : null}
@@ -293,7 +293,7 @@ export function BillingPage() {
       <div className="two-col">
         <form className="card stack" onSubmit={onSubmit}>
           <div className="cluster-2">
-            <Icon icon={CreditCard} size={18} />
+            <Icon icon={CreditCard} size={20} />
             <h2 className="h3">Configure plan &amp; seats</h2>
           </div>
           <div className="two-col">

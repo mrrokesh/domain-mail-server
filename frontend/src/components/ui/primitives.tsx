@@ -338,7 +338,7 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
               onClick={cmd.run}
             >
               <span className="cluster-2">
-                <Icon icon={cmd.icon} size={18} />
+                <Icon icon={cmd.icon} size={20} />
                 <span>{cmd.label}</span>
               </span>
               <span className="caption muted">{cmd.hint ?? cmd.group}</span>

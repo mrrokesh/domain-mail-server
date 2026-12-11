@@ -126,7 +126,7 @@ export function EnterprisePage() {
           <div className="two-col">
             <section className="card stack">
               <div className="cluster-2">
-                <Icon icon={KeyRound} size={18} />
+                <Icon icon={KeyRound} size={20} />
                 <h2 className="h3">Customer-managed key (BYOK)</h2>
               </div>
               <form
@@ -174,7 +174,7 @@ export function EnterprisePage() {
 
             <section className="card stack">
               <div className="cluster-2">
-                <Icon icon={Activity} size={18} />
+                <Icon icon={Activity} size={20} />
                 <h2 className="h3">SIEM log destinations</h2>
               </div>
               <form
@@ -239,7 +239,7 @@ export function EnterprisePage() {
 
           <section className="card stack">
             <div className="cluster-2">
-              <Icon icon={ShieldAlert} size={18} />
+              <Icon icon={ShieldAlert} size={20} />
               <h2 className="h3">Phishing &amp; attack simulation templates</h2>
             </div>
             <form

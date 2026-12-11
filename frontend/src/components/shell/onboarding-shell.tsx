@@ -8,12 +8,12 @@ import { PageBoundary } from './page-boundary';
 export function OnboardingShell() {
   const { user, signOut } = useSession();
   return (
-    <div className="marketing">
+    <div className="setup-shell">
       <a className="skip" href="#content">
         Skip to content
       </a>
-      <header className="topbar">
-        <div className="topbar-inner">
+      <header className="auth-top setup-top">
+        <div className="setup-top-inner">
           <Link className="brand" to="/">
             <BrandMark />
             <span>MR Rokesh</span>

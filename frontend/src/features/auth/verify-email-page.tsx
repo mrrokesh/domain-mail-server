@@ -59,7 +59,7 @@ function ConfirmLink({ token }: { token: string }) {
       <>
         <header className="auth-head">
           <span className="verify-icon verify-icon-ok" aria-hidden="true">
-            <Icon icon={MailCheck} size={28} />
+            <Icon icon={MailCheck} size={24} />
           </span>
           <h1 className="h3">Email verified</h1>
           <p className="muted">Thanks. Next you will connect your domain and create a mailbox.</p>
@@ -143,7 +143,7 @@ function CheckInbox() {
     <>
       <header className="auth-head">
         <span className="verify-icon" aria-hidden="true">
-          <Icon icon={MailCheck} size={28} />
+          <Icon icon={MailCheck} size={24} />
         </span>
         <h1 className="h3">Check your inbox</h1>
         <p className="muted">

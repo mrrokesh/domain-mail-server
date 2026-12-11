@@ -100,7 +100,7 @@ export function MailCapture() {
             aria-selected={surface === 'mail'}
             onClick={() => setSurface('mail')}
           >
-            <Icon icon={Inbox} size={15} />
+            <Icon icon={Inbox} size={16} />
             <span>Webmail</span>
           </button>
           <button
@@ -110,7 +110,7 @@ export function MailCapture() {
             aria-selected={surface === 'dns'}
             onClick={() => setSurface('dns')}
           >
-            <Icon icon={Globe} size={15} />
+            <Icon icon={Globe} size={16} />
             <span>DNS Wizard</span>
           </button>
           <button
@@ -120,7 +120,7 @@ export function MailCapture() {
             aria-selected={surface === 'calendar'}
             onClick={() => setSurface('calendar')}
           >
-            <Icon icon={Calendar} size={15} />
+            <Icon icon={Calendar} size={16} />
             <span>Calendar</span>
           </button>
         </div>
@@ -132,34 +132,34 @@ export function MailCapture() {
           <div className="capture-folders">
             <div className="capture-folder-item is-active">
               <span className="cluster-2">
-                <Icon icon={Inbox} size={15} />
+                <Icon icon={Inbox} size={16} />
                 <span>Inbox</span>
               </span>
               <span>2</span>
             </div>
             <div className="capture-folder-item">
               <span className="cluster-2">
-                <Icon icon={Send} size={15} />
+                <Icon icon={Send} size={16} />
                 <span>Sent</span>
               </span>
               <span>14</span>
             </div>
             <div className="capture-folder-item">
               <span className="cluster-2">
-                <Icon icon={FileEdit} size={15} />
+                <Icon icon={FileEdit} size={16} />
                 <span>Drafts</span>
               </span>
               <span>1</span>
             </div>
             <div className="capture-folder-item">
               <span className="cluster-2">
-                <Icon icon={Archive} size={15} />
+                <Icon icon={Archive} size={16} />
                 <span>Archive</span>
               </span>
             </div>
             <div className="capture-folder-item">
               <span className="cluster-2">
-                <Icon icon={ShieldAlert} size={15} />
+                <Icon icon={ShieldAlert} size={16} />
                 <span>Spam</span>
               </span>
             </div>
@@ -203,7 +203,7 @@ export function MailCapture() {
               </div>
               <div className="cluster-2">
                 <Badge tone="success">
-                  <Icon icon={ShieldCheck} size={12} />
+                  <Icon icon={ShieldCheck} size={16} />
                   <span>SPF &amp; DKIM pass</span>
                 </Badge>
                 <Icon icon={Star} size={16} />
@@ -231,7 +231,7 @@ export function MailCapture() {
               <p className="caption muted">Live DNS authentication and transport security checks</p>
             </div>
             <Badge tone="success">
-              <Icon icon={CheckCircle2} size={13} />
+              <Icon icon={CheckCircle2} size={16} />
               <span>Deliverability score 100 / 100</span>
             </Badge>
           </div>

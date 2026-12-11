@@ -1,10 +1,10 @@
 import type { ErrorCode } from '@mrrokesh/shared';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Check, CheckCircle2, Copy, RefreshCw } from 'lucide-react';
+import { ArrowRight, Check, CheckCircle2, Copy, Inbox, RefreshCw, Users } from 'lucide-react';
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
 import { z } from 'zod';
-import { ErrorNote } from '../../components/ui/field';
+import { ErrorNote, Field } from '../../components/ui/field';
 import { Icon } from '../../components/ui/icon';
 import { ApiProblem, readLive, writeLive } from '../../lib/api';
 import { useSession } from '../../lib/session';
@@ -47,10 +47,10 @@ const recordsSchema = z.object({
 
 type View = 'domain' | 'dns' | 'mailbox' | 'done';
 
-const STEPS: Array<{ view: Exclude<View, 'done'>; label: string }> = [
-  { view: 'domain', label: 'Add your domain' },
-  { view: 'dns', label: 'Connect DNS' },
-  { view: 'mailbox', label: 'Create a mailbox' },
+const STEPS: Array<{ view: Exclude<View, 'done'>; label: string; hint: string }> = [
+  { view: 'domain', label: 'Add your domain', hint: 'The name you own' },
+  { view: 'dns', label: 'Connect DNS', hint: 'Copy a few records' },
+  { view: 'mailbox', label: 'Create a mailbox', hint: 'Your first address' },
 ];
 
 function viewFor(next: Status['nextStep']): View {
@@ -111,84 +111,97 @@ export function OnboardingPage() {
   const firstName = user?.name.split(' ')[0] ?? 'there';
 
   return (
-    <div className="stack-6">
-      <header className="stack">
-        <h1 className="h2">
-          {current === 'done'
-            ? 'Your mail is ready'
-            : `Welcome, ${firstName}. Let's set up your mail`}
-        </h1>
-        <p className="measure muted">
-          {current === 'done'
-            ? 'Everything below is saved to your account.'
-            : 'Three short steps. You get 3 free mailboxes with 5 GB each. No card needed.'}
-        </p>
-      </header>
-
-      <ol className="stepper" aria-label="Setup progress">
-        {STEPS.map((step, index) => {
-          const done = index < stepIndex;
-          const here = index === stepIndex;
-          const reachable =
-            done ||
-            (step.view === 'dns' && domains.length > 0) ||
-            (step.view === 'mailbox' && Boolean(active?.ownershipVerified));
-          return (
-            <li
-              key={step.view}
-              className={`step${done ? ' step-done' : ''}${here ? ' step-here' : ''}`}
-              aria-current={here ? 'step' : undefined}
-            >
-              <button
-                type="button"
-                className="step-button"
-                disabled={!reachable && !here}
-                onClick={() => setView(step.view)}
+    <div className="setup">
+      <nav className="setup-rail" aria-label="Setup progress">
+        <p className="setup-rail-title">Set up your mail</p>
+        <ol className="stepper">
+          {STEPS.map((step, index) => {
+            const done = index < stepIndex;
+            const here = index === stepIndex;
+            const reachable =
+              done ||
+              (step.view === 'dns' && domains.length > 0) ||
+              (step.view === 'mailbox' && Boolean(active?.ownershipVerified));
+            return (
+              <li
+                key={step.view}
+                className={`step${done ? ' step-done' : ''}${here ? ' step-here' : ''}`}
+                aria-current={here ? 'step' : undefined}
               >
-                <span className="step-dot" aria-hidden="true">
-                  {done ? <Icon icon={Check} size={14} /> : index + 1}
-                </span>
-                <span>{step.label}</span>
-              </button>
-            </li>
-          );
-        })}
-      </ol>
+                <button
+                  type="button"
+                  className="step-button"
+                  disabled={!reachable && !here}
+                  onClick={() => setView(step.view)}
+                >
+                  <span className="step-dot" aria-hidden="true">
+                    {done ? <Icon icon={Check} size={16} /> : index + 1}
+                  </span>
+                  <span className="step-text">
+                    <span className="step-label">{step.label}</span>
+                    <span className="step-sub">{step.hint}</span>
+                  </span>
+                </button>
+              </li>
+            );
+          })}
+        </ol>
+        <p className="caption muted setup-rail-foot">
+          Signed in as {user?.email}. Your progress is saved, so you can leave and come back.
+        </p>
+      </nav>
 
-      {current === 'domain' ? (
-        <AddDomain
-          hasDomain={domains.length > 0}
-          onAdded={async (id) => {
-            setActiveId(id);
-            await refresh();
-            setView('dns');
-          }}
-          onSkipToDns={() => setView('dns')}
-        />
-      ) : null}
-      {current === 'dns' && active ? (
-        <ConnectDns
-          domain={active}
-          domains={domains}
-          onSelect={setActiveId}
-          onChanged={refresh}
-          onContinue={() => setView('mailbox')}
-          onAddAnother={() => setView('domain')}
-        />
-      ) : null}
-      {current === 'mailbox' && active ? (
-        <CreateMailbox
-          domains={domains}
-          preferred={active}
-          emailLocal={user?.email.split('@')[0] ?? ''}
-          counts={data.mailboxes}
-          onCreated={async () => {
-            await refresh();
-            setView('done');
-          }}
-        />
-      ) : null}
-      {current === 'done' ? <Done status={data} domain={active} /> : null}
+      <div className="setup-body">
+        {current === 'domain' || current === 'done' ? (
+          <header className="stack">
+            <h1 className="h3">
+              {current === 'done'
+                ? 'Your mail is ready'
+                : `Welcome, ${firstName}. Let's set up your mail`}
+            </h1>
+            <p className="muted measure">
+              {current === 'done'
+                ? 'Everything below is saved to your account.'
+                : 'Three short steps. You get 3 free mailboxes with 5 GB each. No card needed.'}
+            </p>
+          </header>
+        ) : null}
+
+        {current === 'domain' ? (
+          <AddDomain
+            hasDomain={domains.length > 0}
+            onAdded={async (id) => {
+              setActiveId(id);
+              await refresh();
+              setView('dns');
+            }}
+            onSkipToDns={() => setView('dns')}
+          />
+        ) : null}
+        {current === 'dns' && active ? (
+          <ConnectDns
+            domain={active}
+            domains={domains}
+            onSelect={setActiveId}
+            onChanged={refresh}
+            onContinue={() => setView('mailbox')}
+            onAddAnother={() => setView('domain')}
+          />
+        ) : null}
+        {current === 'mailbox' && active ? (
+          <CreateMailbox
+            domains={domains}
+            preferred={active}
+            emailLocal={user?.email.split('@')[0] ?? ''}
+            counts={data.mailboxes}
+            onCreated={async () => {
+              await refresh();
+              setView('done');
+            }}
+          />
+        ) : null}
+        {current === 'done' ? <Done status={data} domain={active} /> : null}
+      </div>
     </div>
   );
 }
@@ -204,6 +217,7 @@ function AddDomain({
 }) {
   const [name, setName] = useState('');
   const [code, setCode] = useState<ErrorCode | null>(null);
+  const [fieldError, setFieldError] = useState<string | undefined>();
   const [pending, setPending] = useState(false);
 
   async function onSubmit(event: FormEvent) {
@@ -214,10 +228,11 @@ function AddDomain({
       .replace(/^https?:\/\//, '')
       .replace(/^www\./, '')
       .replace(/\/.*$/, '');
-    if (!domainName.includes('.')) {
-      setCode('API-VAL-001');
+    if (!/^(?!-)[a-z0-9-]+(\.[a-z0-9-]+)+$/.test(domainName)) {
+      setFieldError('Enter a domain like yourcompany.com, without http:// or spaces.');
       return;
     }
+    setFieldError(undefined);
     setPending(true);
     setCode(null);
     try {
@@ -240,7 +255,7 @@ function AddDomain({
   return (
     <section className="onboard-card stack-6" aria-labelledby="add-domain-title">
       <div className="stack">
-        <h2 className="h3" id="add-domain-title">
+        <h2 className="setup-step-title" id="add-domain-title">
           Which domain do you want email on?
         </h2>
         <p className="muted measure">
@@ -250,23 +265,26 @@ function AddDomain({
         </p>
       </div>
       <form className="stack" onSubmit={onSubmit} noValidate>
-        <label className="field">
-          <span className="caption">Domain name</span>
-          <input
-            className="input"
-            inputMode="url"
-            autoCapitalize="none"
-            autoCorrect="off"
-            spellCheck={false}
-            placeholder="yourcompany.com"
-            value={name}
-            onChange={(event) => setName(event.target.value)}
-            required
-          />
-        </label>
+        <Field
+          label="Domain name"
+          inputMode="url"
+          autoCapitalize="none"
+          autoCorrect="off"
+          spellCheck={false}
+          autoFocus
+          placeholder="yourcompany.com"
+          hint="Use the root domain you own. Subdomains work too."
+          value={name}
+          error={fieldError}
+          onChange={(event) => {
+            setName(event.target.value);
+            setFieldError(undefined);
+          }}
+          required
+        />
         {code ? <ErrorNote code={code} /> : null}
         <div className="cluster">
-          <button className="btn btn-primary btn-pill" type="submit" disabled={pending}>
+          <button className="btn btn-primary" type="submit" disabled={pending} aria-busy={pending}>
             {pending ? 'Adding domain' : 'Add domain'}
           </button>
           {hasDomain ? (
@@ -362,9 +380,9 @@ function ConnectDns({
   return (
     <section className="onboard-card stack-6" aria-labelledby="dns-title">
       <div className="stack">
-        <h2 className="h3" id="dns-title">
+        <h1 className="setup-step-title" id="dns-title">
           Add these records at your domain registrar
-        </h2>
+        </h1>
         <p className="muted measure">
           Log in where you bought <strong>{domain.domainName}</strong> and add the records below.
           Copy each value exactly. Most changes show up in minutes; some registrars take up to a few
@@ -372,7 +390,7 @@ function ConnectDns({
         </p>
         {domains.length > 1 ? (
           <label className="field">
-            <span className="caption">Domain</span>
+            <span className="caption field-label">Domain</span>
             <select
               className="select"
               value={domain.id}
@@ -408,12 +426,8 @@ function ConnectDns({
         (['verify', 'receive', 'send', 'recommended'] as const).map((tier) => {
           const rows = grouped.get(tier);
           if (!rows?.length) return null;
-          return (
-            <div key={tier} className="stack">
-              <div>
-                <h3 className="h4">{TIER_TITLE[tier].title}</h3>
-                <p className="caption muted">{TIER_TITLE[tier].hint}</p>
-              </div>
+          const body = (
+            <>
               <ul className="record-list">
                 {rows.map(({ info, record }) => (
                   <RecordRow
@@ -425,6 +439,26 @@ function ConnectDns({
                   />
                 ))}
               </ul>
+            </>
+          );
+          if (tier === 'recommended') {
+            return (
+              <details key={tier} className="tips tips-records">
+                <summary>
+                  {TIER_TITLE[tier].title} ({rows.length})
+                  <span className="caption muted"> {TIER_TITLE[tier].hint}</span>
+                </summary>
+                <div className="stack tips-body">{body}</div>
+              </details>
+            );
+          }
+          return (
+            <div key={tier} className="stack">
+              <div>
+                <h3 className="strong">{TIER_TITLE[tier].title}</h3>
+                <p className="caption muted">{TIER_TITLE[tier].hint}</p>
+              </div>
+              {body}
             </div>
           );
         })
@@ -433,7 +467,7 @@ function ConnectDns({
       <div className="stack" aria-live="polite">
         <div className="cluster">
           <button
-            className="btn btn-primary btn-pill"
+            className="btn btn-primary"
             type="button"
             onClick={() => void check()}
             disabled={checking}
@@ -458,14 +492,14 @@ function ConnectDns({
         ) : null}
         {domain.ready ? (
           <p className="notice notice-ok">
-            <Icon icon={CheckCircle2} size={18} /> All required records are live. Mail can flow.
+            <Icon icon={CheckCircle2} size={20} /> All required records are live. Mail can flow.
           </p>
         ) : null}
       </div>
 
       <div className="cluster">
         <button
-          className="btn btn-primary btn-pill"
+          className="btn btn-primary"
           type="button"
           onClick={onContinue}
           disabled={!domain.ownershipVerified}
@@ -591,12 +625,17 @@ function CreateMailbox({
   );
   const [local, setLocal] = useState(emailLocal.toLowerCase().replace(/[^a-z0-9._+-]/g, ''));
   const [code, setCode] = useState<ErrorCode | null>(null);
+  const [localError, setLocalError] = useState<string | undefined>();
   const [pending, setPending] = useState(false);
   const chosen = usable.find((item) => item.id === domainId);
 
   async function onSubmit(event: FormEvent) {
     event.preventDefault();
-    if (!chosen || !local) {
+    if (!/^[a-z0-9][a-z0-9._+-]{0,63}$/.test(local)) {
+      setLocalError('Use letters, numbers, dots or dashes. Start with a letter or number.');
+      return;
+    }
+    if (!chosen) {
       setCode('API-VAL-001');
       return;
     }
@@ -619,32 +658,34 @@ function CreateMailbox({
   return (
     <section className="onboard-card stack-6" aria-labelledby="mailbox-title">
       <div className="stack">
-        <h2 className="h3" id="mailbox-title">
+        <h1 className="setup-step-title" id="mailbox-title">
           Create your first mailbox
-        </h2>
+        </h1>
         <p className="muted measure">
           This is the address you will sign in to webmail with and send from.
         </p>
       </div>
       <form className="stack" onSubmit={onSubmit} noValidate>
         <div className="address-row">
-          <label className="field">
-            <span className="caption">Name</span>
-            <input
-              className="input"
-              autoCapitalize="none"
-              autoCorrect="off"
-              spellCheck={false}
-              value={local}
-              onChange={(event) => setLocal(event.target.value.toLowerCase())}
-              required
-            />
-          </label>
+          <Field
+            label="Mailbox name"
+            autoCapitalize="none"
+            autoCorrect="off"
+            spellCheck={false}
+            autoFocus
+            value={local}
+            error={localError}
+            onChange={(event) => {
+              setLocal(event.target.value.toLowerCase());
+              setLocalError(undefined);
+            }}
+            required
+          />
           <span className="address-at" aria-hidden="true">
             @
           </span>
           <label className="field">
-            <span className="caption">Domain</span>
+            <span className="caption field-label">Domain</span>
             <select
               className="select"
               value={domainId}
@@ -664,7 +705,7 @@ function CreateMailbox({
         </p>
         {code ? <ErrorNote code={code} /> : null}
         <div>
-          <button className="btn btn-primary btn-pill" type="submit" disabled={pending || !chosen}>
+          <button className="btn btn-primary" type="submit" disabled={pending || !chosen}>
             {pending ? 'Creating mailbox' : 'Create mailbox'}
           </button>
         </div>
@@ -678,7 +719,7 @@ function Done({ status, domain }: { status: Status; domain: DomainState | null }
   return (
     <section className="onboard-card stack-6">
       <p className="notice notice-ok">
-        <Icon icon={CheckCircle2} size={18} /> Your domain{domain ? ` ${domain.domainName}` : ''}{' '}
+        <Icon icon={CheckCircle2} size={20} /> Your domain{domain ? ` ${domain.domainName}` : ''}{' '}
         and mailbox are set up.
       </p>
       {domain && !domain.ready ? (
@@ -688,23 +729,43 @@ function Done({ status, domain }: { status: Status; domain: DomainState | null }
             Until MX, SPF and DKIM are live, you cannot receive or send mail from this domain.
           </p>
           <div>
-            <Link className="btn btn-quiet btn-pill" to={`/admin/domains/${domain.id}`}>
+            <Link className="btn btn-quiet" to={`/admin/domains/${domain.id}`}>
               Open the DNS checklist
             </Link>
           </div>
         </div>
       ) : null}
-      <div className="cluster">
-        <Link className="btn btn-primary btn-pill" to="/mail">
-          Open your inbox
-        </Link>
-        <Link className="btn btn-quiet btn-pill" to="/admin/users">
-          Add teammates{left !== null ? ` (${left} free left)` : ''}
-        </Link>
-        <Link className="btn btn-text" to="/docs">
-          Set up Outlook or your phone
-        </Link>
-      </div>
+      <ul className="next-grid">
+        <li>
+          <Link className="next-card next-card-primary" to="/mail">
+            <span className="next-icon">
+              <Icon icon={Inbox} size={20} />
+            </span>
+            <span className="next-text">
+              <span className="strong">Open your inbox</span>
+              <span className="caption muted">Send and receive on your new address.</span>
+            </span>
+            <Icon icon={ArrowRight} size={16} />
+          </Link>
+        </li>
+        <li>
+          <Link className="next-card" to="/admin/users">
+            <span className="next-icon">
+              <Icon icon={Users} size={20} />
+            </span>
+            <span className="next-text">
+              <span className="strong">Add teammates</span>
+              <span className="caption muted">
+                {left !== null ? `${left} free mailboxes left.` : 'Invite people to your domain.'}
+              </span>
+            </span>
+            <Icon icon={ArrowRight} size={16} />
+          </Link>
+        </li>
+      </ul>
+      <Link className="auth-link caption" to="/docs">
+        Set up Outlook or your phone
+      </Link>
     </section>
   );
 }

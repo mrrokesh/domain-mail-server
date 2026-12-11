@@ -92,7 +92,7 @@ export function MeetPage() {
             onChange={(event) => setTitle(event.target.value)}
           />
           <button className="btn btn-primary btn-sm" type="submit" disabled={!title.trim()}>
-            <Icon icon={Video} size={15} />
+            <Icon icon={Video} size={16} />
             <span>Start meeting</span>
           </button>
         </form>

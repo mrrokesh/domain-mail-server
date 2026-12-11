@@ -560,7 +560,7 @@ export function MailPage() {
             setComposeOpen(true);
           }}
         >
-          <Icon icon={PenSquare} size={17} />
+          <Icon icon={PenSquare} size={16} />
           <span>Compose</span>
         </button>
 
@@ -582,7 +582,7 @@ export function MailPage() {
                 }}
               >
                 <span className="cluster-2">
-                  <Icon icon={FOLDER_ICON[id]} size={17} />
+                  <Icon icon={FOLDER_ICON[id]} size={16} />
                   <span>{FOLDER_LABEL[id]}</span>
                 </span>
                 {count > 0 ? (
@@ -606,7 +606,7 @@ export function MailPage() {
             style={{ width: '100%' }}
             onClick={() => setRulesOpen(true)}
           >
-            <Icon icon={Settings} size={15} />
+            <Icon icon={Settings} size={16} />
             <span>Rules &amp; signature</span>
           </button>
         </div>
@@ -635,7 +635,7 @@ export function MailPage() {
             aria-label="Show folders"
             onClick={() => setPane('folders')}
           >
-            <Icon icon={ChevronLeft} size={18} />
+            <Icon icon={ChevronLeft} size={20} />
           </button>
           <label className="visually-hidden" htmlFor="mail-search">
             Search mail
@@ -740,7 +740,7 @@ export function MailPage() {
                     aria-label={thread.starred ? 'Remove star' : 'Star message'}
                     onClick={() => void patchThread(thread.id, { starred: !thread.starred })}
                   >
-                    <Icon icon={Star} size={15} />
+                    <Icon icon={Star} size={16} />
                   </button>
                 </div>
                 <button type="button" className="thread-row-btn" onClick={() => openThread(thread)}>
@@ -783,7 +783,7 @@ export function MailPage() {
                   className="btn btn-quiet btn-sm"
                   onClick={() => startReply('reply')}
                 >
-                  <Icon icon={Reply} size={15} />
+                  <Icon icon={Reply} size={16} />
                   <span>Reply</span>
                 </button>
                 <button
@@ -791,7 +791,7 @@ export function MailPage() {
                   className="btn btn-quiet btn-sm"
                   onClick={() => startReply('replyAll')}
                 >
-                  <Icon icon={ReplyAll} size={15} />
+                  <Icon icon={ReplyAll} size={16} />
                   <span>Reply all</span>
                 </button>
                 <button
@@ -799,7 +799,7 @@ export function MailPage() {
                   className="btn btn-quiet btn-sm"
                   onClick={() => startReply('forward')}
                 >
-                  <Icon icon={Forward} size={15} />
+                  <Icon icon={Forward} size={16} />
                   <span>Forward</span>
                 </button>
               </div>
@@ -878,7 +878,7 @@ export function MailPage() {
                 <div className="spread">
                   <h2 className="h3">{selected.subject}</h2>
                   <Badge tone="success">
-                    <Icon icon={ShieldCheck} size={12} />
+                    <Icon icon={ShieldCheck} size={16} />
                     <span>Sandboxed</span>
                   </Badge>
                 </div>
@@ -941,7 +941,7 @@ export function MailPage() {
                     className="btn btn-primary btn-sm"
                     disabled={pending || !quickReply.trim()}
                   >
-                    <Icon icon={Send} size={14} />
+                    <Icon icon={Send} size={16} />
                     <span>Send reply</span>
                   </button>
                 </div>

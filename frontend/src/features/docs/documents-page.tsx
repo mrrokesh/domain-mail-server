@@ -70,7 +70,7 @@ export function DocumentsPage() {
             placeholder="Document title"
           />
           <button className="btn btn-primary btn-sm" type="submit" disabled={!name.trim()}>
-            <Icon icon={Plus} size={15} />
+            <Icon icon={Plus} size={16} />
             <span>New document</span>
           </button>
         </form>

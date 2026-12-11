@@ -102,7 +102,7 @@ export function SsoPage() {
       <div className="two-col">
         <form className="card stack" onSubmit={onSave} noValidate>
           <div className="cluster-2">
-            <Icon icon={KeyRound} size={18} />
+            <Icon icon={KeyRound} size={20} />
             <h2 className="h3">Identity provider</h2>
           </div>
           <SelectField

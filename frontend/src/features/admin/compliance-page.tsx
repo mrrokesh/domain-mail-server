@@ -78,7 +78,7 @@ export function CompliancePage() {
           <section className="card stack">
             <div className="spread">
               <div className="cluster-2">
-                <Icon icon={Shield} size={18} />
+                <Icon icon={Shield} size={20} />
                 <h2 className="h3">Archive &amp; retention</h2>
               </div>
               <Badge tone={data.archive.enabled ? 'success' : 'neutral'}>

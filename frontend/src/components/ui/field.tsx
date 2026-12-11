@@ -156,7 +156,7 @@ export function PasswordField({
           aria-label={shown ? 'Hide password' : 'Show password'}
           aria-pressed={shown}
         >
-          <Icon icon={shown ? EyeOff : Eye} size={18} />
+          <Icon icon={shown ? EyeOff : Eye} size={20} />
         </button>
       </div>
       {hint && !error && !code ? (

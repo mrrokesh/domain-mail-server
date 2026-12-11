@@ -125,15 +125,15 @@ export function HomePage() {
             </p>
             <ul className="plan-list">
               <li>
-                <Icon icon={CheckCircle2} size={18} />
+                <Icon icon={CheckCircle2} size={20} />
                 <span>2048-bit RSA DKIM keys with scheduled selector rotation</span>
               </li>
               <li>
-                <Icon icon={CheckCircle2} size={18} />
+                <Icon icon={CheckCircle2} size={20} />
                 <span>Guided DMARC progression from monitoring to enforcement</span>
               </li>
               <li>
-                <Icon icon={CheckCircle2} size={18} />
+                <Icon icon={CheckCircle2} size={20} />
                 <span>Automatic Thunderbird Autoconfig and MTA-STS policy hosting</span>
               </li>
             </ul>
@@ -147,7 +147,7 @@ export function HomePage() {
             {PILLARS.map((item) => (
               <div key={item.title} className="pillar-item">
                 <span className="pillar-icon" aria-hidden="true">
-                  <Icon icon={item.icon} size={18} />
+                  <Icon icon={item.icon} size={20} />
                 </span>
                 <div className="stack-2">
                   <h3 className="strong">{item.title}</h3>

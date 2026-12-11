@@ -152,7 +152,7 @@ export function UsersPage() {
           className="btn btn-primary folder-compose"
           onClick={() => setOpen(true)}
         >
-          <Icon icon={UserPlus} size={17} />
+          <Icon icon={UserPlus} size={16} />
           <span>Invite user</span>
         </button>
         <div className="folder-list">
@@ -282,7 +282,7 @@ export function UsersPage() {
                   }
                   onClick={() => void toggleStatus(selected)}
                 >
-                  <Icon icon={selected.status === 'suspended' ? UserCheck : ShieldOff} size={15} />
+                  <Icon icon={selected.status === 'suspended' ? UserCheck : ShieldOff} size={16} />
                   <span>{selected.status === 'suspended' ? 'Activate user' : 'Suspend user'}</span>
                 </button>
               </div>

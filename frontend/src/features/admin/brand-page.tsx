@@ -101,7 +101,7 @@ export function BrandPage() {
       <div className="two-col">
         <form className="card stack" onSubmit={(event) => void onSave(event)}>
           <div className="cluster-2">
-            <Icon icon={Palette} size={18} />
+            <Icon icon={Palette} size={20} />
             <h2 className="h3">Brand configuration</h2>
           </div>
           <Field

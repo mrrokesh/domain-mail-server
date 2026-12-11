@@ -244,7 +244,7 @@ export function DrivePage() {
                           type="button"
                           onClick={() => void download(item)}
                         >
-                          <Icon icon={Download} size={14} />
+                          <Icon icon={Download} size={16} />
                           <span>Download</span>
                         </button>
                       ) : null}
@@ -258,7 +258,7 @@ export function DrivePage() {
                           setCode(null);
                         }}
                       >
-                        <Icon icon={Link2} size={14} />
+                        <Icon icon={Link2} size={16} />
                         <span>Share</span>
                       </button>
                     </div>

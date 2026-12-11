@@ -115,7 +115,7 @@ export function TasksPage() {
           </p>
         </div>
         <button type="button" className="btn btn-primary" onClick={() => setOpen(true)}>
-          <Icon icon={Plus} size={17} />
+          <Icon icon={Plus} size={16} />
           <span>New task</span>
         </button>
       </div>
@@ -284,7 +284,7 @@ export function NotesPage() {
         <div className="pane-head">
           <h1 className="h3">Notes</h1>
           <button type="button" className="btn btn-primary btn-sm" onClick={() => setOpen(true)}>
-            <Icon icon={Plus} size={15} />
+            <Icon icon={Plus} size={16} />
             <span>New note</span>
           </button>
         </div>

@@ -108,7 +108,7 @@ export function PrivacyPage() {
       <div className="two-col">
         <div className="card stack">
           <div className="cluster-2">
-            <Icon icon={EyeOff} size={18} />
+            <Icon icon={EyeOff} size={20} />
             <h2 className="h3">Masked aliases</h2>
           </div>
           <form
@@ -190,7 +190,7 @@ export function PrivacyPage() {
           }
         >
           <div className="cluster-2">
-            <Icon icon={KeyRound} size={18} />
+            <Icon icon={KeyRound} size={20} />
             <h2 className="h3">Zero-access key hook</h2>
           </div>
           <Field
