@@ -1,4 +1,6 @@
 import crypto from 'node:crypto';
+import nodemailer from 'nodemailer';
+import { ApiError } from '../errors';
 import type { MailboxKind } from '../store/types';
 import { MockMailPlane } from './mock-plane';
 import type { MailPlane, StoredMessage } from './plane';
@@ -36,8 +38,33 @@ function splitAddress(address: string): [string, string] {
   return [address.slice(0, at), address.slice(at + 1)];
 }
 
+/** The slice of a mail transport this plane needs, so tests can supply a fake. */
+export interface SmtpTransport {
+  sendMail(message: {
+    from: string;
+    to: string[];
+    subject: string;
+    text: string;
+  }): Promise<{ accepted: unknown[] }>;
+}
+
+export interface SmtpSubmission {
+  host: string;
+  port: number;
+  /** Server secret the per-mailbox submission passwords are derived from. */
+  secret: Buffer;
+  /** Builds a transport authenticated as one mailbox. Defaults to nodemailer over STARTTLS. */
+  transport?: (user: string, pass: string) => SmtpTransport;
+}
+
+function isAuthFailure(error: unknown): boolean {
+  const e = error as { code?: string; responseCode?: number } | null;
+  return e?.code === 'EAUTH' || e?.responseCode === 535;
+}
+
 /**
- * Provisions domains, mailboxes, and aliases on the existing Mailcow host.
+ * Provisions domains, mailboxes, and aliases on the existing Mailcow host, and submits outgoing
+ * mail to its SMTP submission port so Mailcow signs it (DKIM) and delivers it.
  * Message storage stays in the in-process mirror (same pattern as Stalwart HTTP).
  */
 export class HttpMailcowPlane implements MailPlane {
@@ -51,8 +78,84 @@ export class HttpMailcowPlane implements MailPlane {
     private readonly apiKey: string,
     private readonly fetchImpl: typeof fetch = fetch,
     quotaMb = process.env.MAILCOW_MAILBOX_QUOTA_MB || '3072',
+    private readonly smtp?: SmtpSubmission,
   ) {
     this.quotaMb = String(quotaMb);
+  }
+
+  /**
+   * Stable submission password for one mailbox, derived from a server secret so nothing needs
+   * storing. Mailcow holds only its hash; the app can always recompute it to send.
+   */
+  private mailboxPassword(address: string): string {
+    const key = this.smtp?.secret ?? Buffer.alloc(0);
+    const digest = crypto
+      .createHmac('sha256', key)
+      .update(`mailbox-submission:${address.toLowerCase()}`)
+      .digest('base64url');
+    return `Mc_${digest.slice(0, 32)}!a1`;
+  }
+
+  private async setMailboxPassword(address: string): Promise<void> {
+    const password = this.mailboxPassword(address);
+    const body = await this.request('POST', '/edit/mailbox', {
+      items: [address],
+      attr: { password, password2: password, active: '1' },
+    });
+    const result = parseApiResult(body);
+    if (!result.ok) throw new Error(result.msg || 'Could not set the Mailcow mailbox password');
+  }
+
+  /** Hands the message to Mailcow over authenticated SMTP submission. Throws if not accepted. */
+  private async deliver(input: {
+    mailboxAddress: string;
+    from: string;
+    to: string[];
+    subject: string;
+    text: string;
+  }): Promise<void> {
+    const smtp = this.smtp;
+    if (!smtp) return;
+    const user = input.mailboxAddress.toLowerCase();
+    const make =
+      smtp.transport ??
+      ((u: string, pass: string): SmtpTransport =>
+        nodemailer.createTransport({
+          host: smtp.host,
+          port: smtp.port,
+          secure: smtp.port === 465,
+          requireTLS: smtp.port !== 465,
+          auth: { user: u, pass },
+          connectionTimeout: 10_000,
+          greetingTimeout: 10_000,
+          socketTimeout: 30_000,
+        }));
+    const send = async () => {
+      const info = await make(user, this.mailboxPassword(user)).sendMail({
+        from: input.from,
+        to: input.to,
+        subject: input.subject,
+        text: input.text,
+      });
+      if (info.accepted.length === 0) throw new Error('No recipient was accepted');
+    };
+    try {
+      await send();
+      return;
+    } catch (error) {
+      if (!isAuthFailure(error)) {
+        console.warn('[mailcow] submit', error instanceof Error ? error.message : error);
+        throw new ApiError('API-MAIL-006');
+      }
+    }
+    // Mailboxes made before passwords were derived have an unknown one. Set it once and retry.
+    try {
+      await this.setMailboxPassword(user);
+      await send();
+    } catch (error) {
+      console.warn('[mailcow] submit retry', error instanceof Error ? error.message : error);
+      throw new ApiError('API-MAIL-006');
+    }
   }
 
   async ensureTenant(input: {
@@ -83,7 +186,9 @@ export class HttpMailcowPlane implements MailPlane {
       await this.ensureDomain(domainName, domainName);
       const existing = await this.getMailbox(address);
       if (existing) return;
-      const password = `Mc_${crypto.randomBytes(18).toString('base64url')}!a1`;
+      const password = this.smtp
+        ? this.mailboxPassword(address)
+        : `Mc_${crypto.randomBytes(18).toString('base64url')}!a1`;
       const body = await this.request('POST', '/add/mailbox', {
         active: '1',
         domain: domainName,
@@ -196,6 +301,7 @@ export class HttpMailcowPlane implements MailPlane {
     text: string;
     sizeBytes: number;
   }): Promise<{ id: string }> {
+    await this.deliver(input);
     return this.mirror.submitMessage(input);
   }
 

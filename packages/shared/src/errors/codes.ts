@@ -118,6 +118,13 @@ export const ERROR_CODES = {
     message: 'Check the email address.',
     action: 'Correct the address.',
   },
+  'API-MAIL-006': {
+    code: 'API-MAIL-006',
+    http: 502,
+    meaning: 'Mail server did not accept the message for delivery',
+    message: "We couldn't send your message.",
+    action: 'Retry. If it persists, check the mail server submission logs.',
+  },
   'API-DNS-001': {
     code: 'API-DNS-001',
     http: 422,
@@ -480,6 +487,7 @@ const USER_HINTS: Partial<Record<keyof typeof ERROR_CODES, string>> = {
   'API-SRV-503': 'Please try again in a minute.',
   'API-BILL-003': 'Upgrade your plan to use it.',
   'API-MAIL-003': 'Contact support to have sending turned back on.',
+  'API-MAIL-006': 'Your message was not sent. Try again in a minute.',
   'API-SEC-002': 'Check the code and try again.',
 };
 

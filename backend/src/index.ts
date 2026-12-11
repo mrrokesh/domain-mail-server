@@ -38,6 +38,7 @@ if (storeMode === 'postgres') {
 
 const token = process.env.STALWART_ADMIN_TOKEN ?? '';
 const mailcowKey = process.env.MAILCOW_API_KEY ?? '';
+const mailcowApiUrl = process.env.MAILCOW_API_URL ?? 'https://mail.rokeshcloud.com/api/v1';
 const archive =
   storeMode === 'postgres' && databaseUrl.length > 0
     ? new PostgresMailArchive(postgres(databaseUrl, { max: 2 }))
@@ -45,9 +46,17 @@ const archive =
 const mail =
   process.env.MAIL_PLANE === 'mailcow' && mailcowKey.length > 0 && !mailcowKey.includes('CHANGE_ME')
     ? new HttpMailcowPlane(
-        process.env.MAILCOW_API_URL ?? 'https://mail.rokeshcloud.com/api/v1',
+        mailcowApiUrl,
         mailcowKey,
         fetch,
+        undefined,
+        process.env.MAILCOW_SMTP === 'off'
+          ? undefined
+          : {
+              host: process.env.MAILCOW_SMTP_HOST || new URL(mailcowApiUrl).hostname,
+              port: Number(process.env.MAILCOW_SMTP_PORT || 587),
+              secret: config.dataEncryptionKey,
+            },
       )
     : process.env.MAIL_PLANE === 'http' && token.length > 0 && !token.includes('CHANGE_ME')
       ? new HttpStalwartPlane(
