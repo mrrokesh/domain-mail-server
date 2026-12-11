@@ -343,7 +343,7 @@ export class PostgresStore implements ControlStore {
   async findUser(organizationId: string, userId: string): Promise<UserRecord | null> {
     const rows = await this.inOrg(
       organizationId,
-      (tx) => tx`select * from users where id = ${userId}`,
+      (tx) => tx`select * from users where organization_id = ${organizationId} and id = ${userId}`,
     );
     const row = asRow(rows[0]);
     return row ? mapUser(row) : null;
@@ -352,7 +352,8 @@ export class PostgresStore implements ControlStore {
   async listUsers(organizationId: string): Promise<UserRecord[]> {
     const rows = await this.inOrg(
       organizationId,
-      (tx) => tx`select * from users where deleted_at is null order by created_at`,
+      (tx) =>
+        tx`select * from users where organization_id = ${organizationId} and deleted_at is null order by created_at`,
     );
     return rows.map((item) => mapUser(asRow(item) as Row));
   }
@@ -391,7 +392,7 @@ export class PostgresStore implements ControlStore {
         last_login_at = ${stamp(next.lastLoginAt)},
         email_verified_at = ${stamp(next.emailVerifiedAt)},
         updated_at = ${stamp(next.updatedAt)}
-      where id = ${userId}
+      where organization_id = ${organizationId} and id = ${userId}
     `,
     );
     return next;
@@ -401,7 +402,7 @@ export class PostgresStore implements ControlStore {
     const rows = await this.inOrg(
       organizationId,
       (tx) =>
-        tx`select count(*)::int as count from users where is_active = true and deleted_at is null`,
+        tx`select count(*)::int as count from users where organization_id = ${organizationId} and is_active = true and deleted_at is null`,
     );
     return num(asRow(rows[0]) as Row, 'count');
   }
@@ -519,7 +520,7 @@ export class PostgresStore implements ControlStore {
     await this.inOrg(
       organizationId,
       (tx) =>
-        tx`update refresh_tokens set revoked_at = ${stamp(at)} where id = ${id} and revoked_at is null`,
+        tx`update refresh_tokens set revoked_at = ${stamp(at)} where organization_id = ${organizationId} and id = ${id} and revoked_at is null`,
     );
   }
 
@@ -527,7 +528,7 @@ export class PostgresStore implements ControlStore {
     await this.inOrg(
       organizationId,
       (tx) =>
-        tx`update refresh_tokens set revoked_at = ${stamp(at)} where family_id = ${familyId} and revoked_at is null`,
+        tx`update refresh_tokens set revoked_at = ${stamp(at)} where organization_id = ${organizationId} and family_id = ${familyId} and revoked_at is null`,
     );
   }
 
@@ -535,7 +536,7 @@ export class PostgresStore implements ControlStore {
     await this.inOrg(
       organizationId,
       (tx) =>
-        tx`update refresh_tokens set revoked_at = ${stamp(at)} where user_id = ${userId} and revoked_at is null`,
+        tx`update refresh_tokens set revoked_at = ${stamp(at)} where organization_id = ${organizationId} and user_id = ${userId} and revoked_at is null`,
     );
   }
 
@@ -543,7 +544,7 @@ export class PostgresStore implements ControlStore {
     const rows = await this.inOrg(
       organizationId,
       (tx) =>
-        tx`select * from refresh_tokens where user_id = ${userId} and revoked_at is null order by created_at desc`,
+        tx`select * from refresh_tokens where organization_id = ${organizationId} and user_id = ${userId} and revoked_at is null order by created_at desc`,
     );
     const mapped: RefreshRecord[] = [];
     for (const item of rows) {
@@ -585,7 +586,8 @@ export class PostgresStore implements ControlStore {
   async markResetUsed(organizationId: string, id: string, at: Date): Promise<void> {
     await this.inOrg(
       organizationId,
-      (tx) => tx`update password_reset_tokens set used_at = ${stamp(at)} where id = ${id}`,
+      (tx) =>
+        tx`update password_reset_tokens set used_at = ${stamp(at)} where organization_id = ${organizationId} and id = ${id}`,
     );
   }
 
@@ -612,7 +614,8 @@ export class PostgresStore implements ControlStore {
   async listPasskeys(organizationId: string, userId: string): Promise<PasskeyRecord[]> {
     const rows = await this.inOrg(
       organizationId,
-      (tx) => tx`select * from webauthn_passkeys where user_id = ${userId}`,
+      (tx) =>
+        tx`select * from webauthn_passkeys where organization_id = ${organizationId} and user_id = ${userId}`,
     );
     return rows.map((item) => mapPasskey(asRow(item) as Row));
   }
@@ -626,7 +629,8 @@ export class PostgresStore implements ControlStore {
   async updatePasskeyCounter(organizationId: string, id: string, signCount: number): Promise<void> {
     await this.inOrg(
       organizationId,
-      (tx) => tx`update webauthn_passkeys set sign_count = ${signCount} where id = ${id}`,
+      (tx) =>
+        tx`update webauthn_passkeys set sign_count = ${signCount} where organization_id = ${organizationId} and id = ${id}`,
     );
   }
 
@@ -673,7 +677,8 @@ export class PostgresStore implements ControlStore {
   async listDomains(organizationId: string): Promise<DomainRecord[]> {
     const rows = await this.inOrg(
       organizationId,
-      (tx) => tx`select * from domains order by created_at`,
+      (tx) =>
+        tx`select * from domains where organization_id = ${organizationId} order by created_at`,
     );
     return rows.map((item) => mapDomain(asRow(item) as Row));
   }
@@ -681,7 +686,7 @@ export class PostgresStore implements ControlStore {
   async findDomain(organizationId: string, id: string): Promise<DomainRecord | null> {
     const rows = await this.inOrg(
       organizationId,
-      (tx) => tx`select * from domains where id = ${id}`,
+      (tx) => tx`select * from domains where organization_id = ${organizationId} and id = ${id}`,
     );
     const row = asRow(rows[0]);
     return row ? mapDomain(row) : null;
@@ -705,7 +710,7 @@ export class PostgresStore implements ControlStore {
         deliverability_score = ${next.deliverabilityScore},
         catch_all_mailbox_id = ${next.catchAllMailboxId},
         last_dns_checked_at = ${stamp(next.lastDnsCheckedAt)}
-      where id = ${id}
+      where organization_id = ${organizationId} and id = ${id}
     `,
     );
     return next;
@@ -714,7 +719,8 @@ export class PostgresStore implements ControlStore {
   async countDomains(organizationId: string): Promise<number> {
     const rows = await this.inOrg(
       organizationId,
-      (tx) => tx`select count(*)::int as count from domains`,
+      (tx) =>
+        tx`select count(*)::int as count from domains where organization_id = ${organizationId} `,
     );
     return num(asRow(rows[0]) as Row, 'count');
   }
@@ -722,7 +728,8 @@ export class PostgresStore implements ControlStore {
   async listDkim(organizationId: string, domainId: string): Promise<DkimRecord[]> {
     const rows = await this.inOrg(
       organizationId,
-      (tx) => tx`select * from domain_dkim_keys where domain_id = ${domainId}`,
+      (tx) =>
+        tx`select * from domain_dkim_keys where organization_id = ${organizationId} and domain_id = ${domainId}`,
     );
     return rows.map((item) => {
       const row = asRow(item) as Row;
@@ -767,7 +774,8 @@ export class PostgresStore implements ControlStore {
   async listMailboxes(organizationId: string): Promise<MailboxRecord[]> {
     const rows = await this.inOrg(
       organizationId,
-      (tx) => tx`select * from mailboxes order by created_at`,
+      (tx) =>
+        tx`select * from mailboxes where organization_id = ${organizationId} order by created_at`,
     );
     return rows.map((item) => mapMailbox(asRow(item) as Row));
   }
@@ -775,7 +783,7 @@ export class PostgresStore implements ControlStore {
   async findMailbox(organizationId: string, id: string): Promise<MailboxRecord | null> {
     const rows = await this.inOrg(
       organizationId,
-      (tx) => tx`select * from mailboxes where id = ${id}`,
+      (tx) => tx`select * from mailboxes where organization_id = ${organizationId} and id = ${id}`,
     );
     const row = asRow(rows[0]);
     return row ? mapMailbox(row) : null;
@@ -792,7 +800,8 @@ export class PostgresStore implements ControlStore {
   async countMailboxesByKind(organizationId: string, kind: MailboxKind): Promise<number> {
     const rows = await this.inOrg(
       organizationId,
-      (tx) => tx`select count(*)::int as count from mailboxes where kind = ${kind}::mailbox_kind`,
+      (tx) =>
+        tx`select count(*)::int as count from mailboxes where organization_id = ${organizationId} and kind = ${kind}::mailbox_kind`,
     );
     return num(asRow(rows[0]) as Row, 'count');
   }
@@ -821,13 +830,17 @@ export class PostgresStore implements ControlStore {
   async listAliases(organizationId: string, mailboxId: string): Promise<AliasRecord[]> {
     const rows = await this.inOrg(
       organizationId,
-      (tx) => tx`select * from mailbox_aliases where mailbox_id = ${mailboxId}`,
+      (tx) =>
+        tx`select * from mailbox_aliases where organization_id = ${organizationId} and mailbox_id = ${mailboxId}`,
     );
     return rows.map((item) => mapAlias(asRow(item) as Row));
   }
 
   async listAliasesForOrg(organizationId: string): Promise<AliasRecord[]> {
-    const rows = await this.inOrg(organizationId, (tx) => tx`select * from mailbox_aliases`);
+    const rows = await this.inOrg(
+      organizationId,
+      (tx) => tx`select * from mailbox_aliases where organization_id = ${organizationId} `,
+    );
     return rows.map((item) => mapAlias(asRow(item) as Row));
   }
 
@@ -835,7 +848,7 @@ export class PostgresStore implements ControlStore {
     const rows = await this.inOrg(
       organizationId,
       (tx) =>
-        tx`delete from mailbox_aliases where id = ${aliasId} and mailbox_id = ${mailboxId} returning id`,
+        tx`delete from mailbox_aliases where organization_id = ${organizationId} and id = ${aliasId} and mailbox_id = ${mailboxId} returning id`,
     );
     return rows.length > 0;
   }
@@ -844,7 +857,7 @@ export class PostgresStore implements ControlStore {
     const rows = await this.inOrg(
       organizationId,
       (tx) =>
-        tx`select count(*)::int as count from mailbox_aliases where mailbox_id = ${mailboxId} and is_active = true`,
+        tx`select count(*)::int as count from mailbox_aliases where organization_id = ${organizationId} and mailbox_id = ${mailboxId} and is_active = true`,
     );
     return num(asRow(rows[0]) as Row, 'count');
   }
@@ -876,7 +889,8 @@ export class PostgresStore implements ControlStore {
   ): Promise<DelegationRecord[]> {
     const rows = await this.inOrg(
       organizationId,
-      (tx) => tx`select * from mailbox_delegations where delegate_user_id = ${userId}`,
+      (tx) =>
+        tx`select * from mailbox_delegations where organization_id = ${organizationId} and delegate_user_id = ${userId}`,
     );
     return rows.map((item) => {
       const row = asRow(item) as Row;
@@ -901,7 +915,7 @@ export class PostgresStore implements ControlStore {
     const rows = await this.inOrg(
       organizationId,
       (tx) =>
-        tx`select * from audit_logs where created_at >= ${stamp(since)} order by created_at desc limit 200`,
+        tx`select * from audit_logs where organization_id = ${organizationId} and created_at >= ${stamp(since)} order by created_at desc limit 200`,
     );
     return rows.map((item) => {
       const row = asRow(item) as Row;
@@ -1031,7 +1045,7 @@ export class PostgresStore implements ControlStore {
     await this.inOrg(
       organizationId,
       (tx) => tx`
-      update billing_checkouts set status = ${next.status} where id = ${id}
+      update billing_checkouts set status = ${next.status} where organization_id = ${organizationId} and id = ${id}
     `,
     );
     return next;
@@ -1061,7 +1075,7 @@ export class PostgresStore implements ControlStore {
     await this.inOrg(
       organizationId,
       (tx) => tx`
-      update gst_invoices set pdf_path = ${pdfPath} where id = ${invoiceId}
+      update gst_invoices set pdf_path = ${pdfPath} where organization_id = ${organizationId} and id = ${invoiceId}
     `,
     );
   }
@@ -1069,7 +1083,8 @@ export class PostgresStore implements ControlStore {
   async findInvoice(organizationId: string, invoiceId: string): Promise<InvoiceRecord | null> {
     const rows = await this.inOrg(
       organizationId,
-      (tx) => tx`select * from gst_invoices where id = ${invoiceId} limit 1`,
+      (tx) =>
+        tx`select * from gst_invoices where organization_id = ${organizationId} and id = ${invoiceId} limit 1`,
     );
     const row = rows[0];
     return row ? mapInvoice(asRow(row) as Row) : null;
@@ -1078,7 +1093,8 @@ export class PostgresStore implements ControlStore {
   async listInvoices(organizationId: string): Promise<InvoiceRecord[]> {
     const rows = await this.inOrg(
       organizationId,
-      (tx) => tx`select * from gst_invoices order by created_at`,
+      (tx) =>
+        tx`select * from gst_invoices where organization_id = ${organizationId} order by created_at`,
     );
     return rows.map((item) => mapInvoice(asRow(item) as Row));
   }
@@ -1111,7 +1127,8 @@ export class PostgresStore implements ControlStore {
   ): Promise<void> {
     await this.inOrg(
       organizationId,
-      (tx) => tx`delete from device_push_tokens where user_id = ${userId} and token = ${token}`,
+      (tx) =>
+        tx`delete from device_push_tokens where organization_id = ${organizationId} and user_id = ${userId} and token = ${token}`,
     );
   }
 
@@ -1122,7 +1139,7 @@ export class PostgresStore implements ControlStore {
     const rows = await this.inOrg(
       organizationId,
       (tx) =>
-        tx`select * from device_push_tokens where user_id = ${userId} order by created_at desc`,
+        tx`select * from device_push_tokens where organization_id = ${organizationId} and user_id = ${userId} order by created_at desc`,
     );
     return rows.map((item) => {
       const row = asRow(item) as Row;
@@ -1138,7 +1155,8 @@ export class PostgresStore implements ControlStore {
   async countInvoices(organizationId: string): Promise<number> {
     const rows = await this.inOrg(
       organizationId,
-      (tx) => tx`select count(*)::int as count from gst_invoices`,
+      (tx) =>
+        tx`select count(*)::int as count from gst_invoices where organization_id = ${organizationId} `,
     );
     return num(asRow(rows[0]) as Row, 'count');
   }
@@ -1160,7 +1178,8 @@ export class PostgresStore implements ControlStore {
   async listAppPasswords(organizationId: string, mailboxId: string): Promise<AppPasswordRecord[]> {
     const rows = await this.inOrg(
       organizationId,
-      (tx) => tx`select * from app_passwords where mailbox_id = ${mailboxId}`,
+      (tx) =>
+        tx`select * from app_passwords where organization_id = ${organizationId} and mailbox_id = ${mailboxId}`,
     );
     return rows.map((item) => {
       const row = asRow(item) as Row;
@@ -1187,7 +1206,7 @@ export class PostgresStore implements ControlStore {
     const rows = await this.inOrg(
       organizationId,
       (tx) =>
-        tx`update app_passwords set revoked_at = ${stamp(at)} where id = ${id} and mailbox_id = ${mailboxId} returning id`,
+        tx`update app_passwords set revoked_at = ${stamp(at)} where organization_id = ${organizationId} and id = ${id} and mailbox_id = ${mailboxId} returning id`,
     );
     return rows.length > 0;
   }
