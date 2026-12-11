@@ -234,7 +234,7 @@ function presentClientMessage(
     bodyText: row.text,
     bodyHtml: `<p>${escapeHtml(row.text)}</p>`,
     receivedAt: row.at,
-    unread: state ? state.unread : folder === 'inbox',
+    unread: state ? state.unread : folder === 'inbox' && row.seen !== true,
     starred: state?.starred ?? false,
     pinned: state?.pinned ?? false,
     muted: state?.muted ?? false,

@@ -15,6 +15,8 @@ export interface StoredMessage {
   at: string;
   /** Set by engines that track folders. Callers fall back to inbox/sent by sender. */
   folder?: StoredFolder;
+  /** Set by engines that track read state. Absent means the app decides. */
+  seen?: boolean;
 }
 
 export interface MailPlane {

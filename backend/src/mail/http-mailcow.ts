@@ -1,7 +1,9 @@
 import crypto from 'node:crypto';
 import { lookup } from 'node:dns/promises';
 import nodemailer from 'nodemailer';
+import MailComposer from 'nodemailer/lib/mail-composer';
 import { ApiError } from '../errors';
+import { createImapStore, isImapAuthFailure, type ImapRow, type MailboxStore } from './imap-store';
 import type { MailboxKind } from '../store/types';
 import { MockMailPlane } from './mock-plane';
 import type { MailPlane, StoredMessage } from './plane';
@@ -46,6 +48,8 @@ export interface SmtpTransport {
     to: string[];
     subject: string;
     text: string;
+    messageId?: string;
+    date?: Date;
   }): Promise<{ accepted: unknown[] }>;
 }
 
@@ -54,9 +58,16 @@ export interface SmtpSubmission {
   port: number;
   /** Server secret the per-mailbox submission passwords are derived from. */
   secret: Buffer;
+  /** IMAP over TLS port used to read mail. Defaults to 993. */
+  imapPort?: number;
+  /** Reads and files mail for a mailbox. Defaults to IMAP against `host`. Tests supply a fake. */
+  store?: MailboxStore;
   /** Builds a transport authenticated as one mailbox. Defaults to nodemailer over STARTTLS. */
   transport?: (user: string, pass: string) => SmtpTransport;
 }
+
+/** Reading a mailbox is cached this long, so polling does not open an IMAP login each time. */
+const LIST_CACHE_MS = 15_000;
 
 function isAuthFailure(error: unknown): boolean {
   const e = error as { code?: string; responseCode?: number } | null;
@@ -97,6 +108,9 @@ export class HttpMailcowPlane implements MailPlane {
     return `Mc_${digest.slice(0, 32)}!a1`;
   }
 
+  private store: MailboxStore | null = null;
+  private readonly lists = new Map<string, { at: number; rows: Promise<ImapRow[]> }>();
+
   private async setMailboxPassword(address: string): Promise<void> {
     const password = this.mailboxPassword(address);
     const body = await this.request('POST', '/edit/mailbox', {
@@ -114,9 +128,13 @@ export class HttpMailcowPlane implements MailPlane {
     to: string[];
     subject: string;
     text: string;
-  }): Promise<void> {
+  }): Promise<{ messageId: string; date: Date } | null> {
     const smtp = this.smtp;
-    if (!smtp) return;
+    if (!smtp) return null;
+    const identity = {
+      messageId: `<${crypto.randomUUID()}@${splitAddress(input.from)[1]}>`,
+      date: new Date(),
+    };
     const user = input.mailboxAddress.toLowerCase();
     // nodemailer resolves names with the DNS servers only and ignores /etc/hosts, which is how
     // this app reaches Mailcow on the Docker host. Resolve the normal way and connect to that
@@ -142,12 +160,13 @@ export class HttpMailcowPlane implements MailPlane {
         to: input.to,
         subject: input.subject,
         text: input.text,
+        ...identity,
       });
       if (info.accepted.length === 0) throw new Error('No recipient was accepted');
     };
     try {
       await send();
-      return;
+      return identity;
     } catch (error) {
       if (!isAuthFailure(error)) {
         console.warn('[mailcow] submit', error instanceof Error ? error.message : error);
@@ -158,6 +177,7 @@ export class HttpMailcowPlane implements MailPlane {
     try {
       await this.setMailboxPassword(user);
       await send();
+      return identity;
     } catch (error) {
       console.warn('[mailcow] submit retry', error instanceof Error ? error.message : error);
       throw new ApiError('API-MAIL-006');
@@ -307,7 +327,32 @@ export class HttpMailcowPlane implements MailPlane {
     text: string;
     sizeBytes: number;
   }): Promise<{ id: string }> {
-    await this.deliver(input);
+    const sent = await this.deliver(input);
+    this.lists.delete(input.mailboxAddress.toLowerCase());
+    if (sent) {
+      // Mailcow does not file submitted mail in Sent, so put a copy there. If that fails the
+      // message is already delivered; keep it visible from memory until the next restart.
+      try {
+        const raw = await new MailComposer({
+          from: input.from,
+          to: input.to,
+          subject: input.subject,
+          text: input.text,
+          ...sent,
+        })
+          .compile()
+          .build();
+        const id = await this.withMailboxLogin(input.mailboxAddress, (user, pass) =>
+          this.mailboxStore().appendSent(user, pass, raw, sent.date),
+        );
+        if (id) return { id };
+      } catch (error) {
+        console.warn(
+          '[mailcow] could not file sent copy',
+          error instanceof Error ? error.message : error,
+        );
+      }
+    }
     return this.mirror.submitMessage(input);
   }
 
@@ -316,7 +361,55 @@ export class HttpMailcowPlane implements MailPlane {
     principalId: string,
     address: string,
   ): Promise<StoredMessage[]> {
-    return this.mirror.listMessages(organizationId, principalId, address);
+    const key = address.toLowerCase();
+    const cached = this.lists.get(key);
+    let pending = cached && Date.now() - cached.at < LIST_CACHE_MS ? cached.rows : null;
+    if (!pending) {
+      if (!this.smtp) return this.mirror.listMessages(organizationId, principalId, address);
+      pending = this.withMailboxLogin(address, (user, pass) =>
+        this.mailboxStore().list(user, pass),
+      );
+      this.lists.set(key, { at: Date.now(), rows: pending });
+    }
+    try {
+      const rows = await pending;
+      return rows.map((row) => ({ ...row, organizationId, principalId }));
+    } catch (error) {
+      this.lists.delete(key);
+      console.warn(
+        '[mailcow] could not read mailbox',
+        error instanceof Error ? error.message : error,
+      );
+      return this.mirror.listMessages(organizationId, principalId, address);
+    }
+  }
+
+  private mailboxStore(): MailboxStore {
+    const smtp = this.smtp;
+    if (!smtp) throw new Error('Mail reading is not configured');
+    this.store ??=
+      smtp.store ??
+      createImapStore({
+        address: async () => (await lookup(smtp.host, { family: 4 })).address,
+        port: smtp.imapPort ?? 993,
+        servername: smtp.host,
+      });
+    return this.store;
+  }
+
+  /** Runs a mailbox login. If the password is not the derived one yet, sets it once and retries. */
+  private async withMailboxLogin<T>(
+    address: string,
+    run: (user: string, pass: string) => Promise<T>,
+  ): Promise<T> {
+    const user = address.toLowerCase();
+    try {
+      return await run(user, this.mailboxPassword(user));
+    } catch (error) {
+      if (!isImapAuthFailure(error) && !isAuthFailure(error)) throw error;
+    }
+    await this.setMailboxPassword(user);
+    return run(user, this.mailboxPassword(user));
   }
 
   private async ensureDomain(domainName: string, description: string): Promise<void> {

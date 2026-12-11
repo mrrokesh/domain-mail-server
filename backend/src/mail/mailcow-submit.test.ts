@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { ApiError } from '../errors';
 import { HttpMailcowPlane, type SmtpTransport } from './http-mailcow';
+import type { ImapRow, MailboxStore } from './imap-store';
 
 const SECRET = Buffer.alloc(32, 7);
 const message = {
@@ -15,7 +16,27 @@ const message = {
   sizeBytes: 4,
 };
 
-function setup(behaviour: (attempt: number, pass: string) => Error | null) {
+function fakeStore(overrides: Partial<MailboxStore> = {}) {
+  const calls = { list: 0, append: 0 };
+  const rows: ImapRow[] = [];
+  const store: MailboxStore = {
+    async list() {
+      calls.list += 1;
+      return rows;
+    },
+    async appendSent() {
+      calls.append += 1;
+      return 'sent-1-9';
+    },
+    ...overrides,
+  };
+  return { store, calls, rows };
+}
+
+function setup(
+  behaviour: (attempt: number, pass: string) => Error | null,
+  store: MailboxStore = fakeStore().store,
+) {
   const apiCalls: Array<{ path: string; body: unknown }> = [];
   const sent: Array<{ user: string; pass: string; to: string[] }> = [];
   let attempt = 0;
@@ -33,6 +54,7 @@ function setup(behaviour: (attempt: number, pass: string) => Error | null) {
     host: 'mail.example',
     port: 587,
     secret: SECRET,
+    store,
     transport: (user, pass): SmtpTransport => ({
       async sendMail(mail) {
         attempt += 1;
@@ -52,9 +74,7 @@ test('mail is submitted over SMTP as the sending mailbox and is recorded as sent
   assert.equal(sent.length, 1);
   assert.equal(sent[0]?.user, 'ada@northwind.example');
   assert.deepEqual(sent[0]?.to, ['bob@gmail.test']);
-  assert.ok(result.id);
-  const stored = await plane.listMessages('org-1', 'p-1', 'ada@northwind.example');
-  assert.equal(stored.length, 1);
+  assert.equal(result.id, 'sent-1-9', 'id of the copy filed in Sent');
 });
 
 test('the submission password is stable per mailbox and differs between mailboxes', async () => {
@@ -93,5 +113,66 @@ test('without SMTP settings the plane behaves as before and does not try to send
     throw new Error('no network expected');
   }) as unknown as typeof fetch);
   const result = await plane.submitMessage(message);
+  assert.ok(result.id);
+});
+
+test('the inbox is read from the mail server, with the plane ids attached', async () => {
+  const fake = fakeStore();
+  fake.rows.push({
+    id: 'inbox-1-4',
+    from: 'bob@gmail.test',
+    to: ['ada@northwind.example'],
+    subject: 'Hi',
+    text: 'Hello',
+    sizeBytes: 5,
+    at: '2026-01-01T00:00:00.000Z',
+    folder: 'inbox',
+    seen: false,
+  });
+  const { plane } = setup(() => null, fake.store);
+  const rows = await plane.listMessages('org-1', 'p-1', 'ada@northwind.example');
+  assert.equal(rows.length, 1);
+  assert.equal(rows[0]?.organizationId, 'org-1');
+  assert.equal(rows[0]?.principalId, 'p-1');
+  assert.equal(rows[0]?.folder, 'inbox');
+  await plane.listMessages('org-1', 'p-1', 'ada@northwind.example');
+  assert.equal(fake.calls.list, 1, 'a second read within seconds reuses the first');
+});
+
+test('reading with an unknown password resets it once and retries', async () => {
+  let first = true;
+  const fake = fakeStore({
+    async list() {
+      if (first) {
+        first = false;
+        throw Object.assign(new Error('Invalid credentials'), { authenticationFailed: true });
+      }
+      return [];
+    },
+  });
+  const { plane, apiCalls } = setup(() => null, fake.store);
+  await plane.listMessages('org-1', 'p-1', 'ada@northwind.example');
+  assert.ok(apiCalls.some((call) => call.path === '/edit/mailbox'));
+});
+
+test('if the mail server cannot be read, the in-memory copy is shown instead of an error', async () => {
+  const fake = fakeStore({
+    async list() {
+      throw new Error('connect ETIMEDOUT');
+    },
+  });
+  const { plane } = setup(() => null, fake.store);
+  assert.deepEqual(await plane.listMessages('org-1', 'p-1', 'ada@northwind.example'), []);
+});
+
+test('a sent message that cannot be filed in Sent is still delivered and kept in memory', async () => {
+  const fake = fakeStore({
+    async appendSent() {
+      throw new Error('IMAP down');
+    },
+  });
+  const { plane, sent } = setup(() => null, fake.store);
+  const result = await plane.submitMessage(message);
+  assert.equal(sent.length, 1);
   assert.ok(result.id);
 });
