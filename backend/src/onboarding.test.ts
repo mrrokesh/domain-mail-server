@@ -374,3 +374,59 @@ test('refresh cookie path follows the sub-path the app is served under', () => {
   assert.match(clearRefreshCookie(true, '/domain-mail/api/v1/auth'), /Max-Age=0/);
   assert.equal(testConfig().refreshCookiePath, '/api/v1/auth');
 });
+
+test('a leftover MX from a previous provider, or a second SPF record, fails the DNS check', async () => {
+  const { app, dns } = makeApp();
+  const { headers, token } = await signUp(app);
+  await verifyEmailFor(app, 'ada@northwind.example');
+  const created = await app.inject({
+    method: 'POST',
+    url: '/api/v1/domains',
+    headers,
+    payload: { domainName: 'northwind.example' },
+  });
+  const domainId = (created.json() as { domain: { id: string } }).domain.id;
+  await verifyOwnership(app, dns, token, domainId);
+  const records = (
+    (
+      await app.inject({ method: 'GET', url: `/api/v1/domains/${domainId}/dns`, headers })
+    ).json() as { records: Array<{ type: string; host: string; value: string; purpose: string }> }
+  ).records;
+  const publish = (extraMx: boolean, extraSpf: boolean) => {
+    for (const record of records) {
+      if (record.purpose === 'mx') {
+        dns.setMx(record.host, [
+          { exchange: 'mx1.rokeshcloud.com', priority: 10 },
+          ...(extraMx ? [{ exchange: 'mx.zoho.in', priority: 10 }] : []),
+        ]);
+      } else if (record.type === 'CNAME') {
+        dns.setCname(record.host, [record.value]);
+      } else if (record.purpose === 'spf') {
+        const other = extraSpf ? ['v=spf1 include:_spf.google.com ~all'] : [];
+        dns.setTxt(record.host, [record.value, ...other]);
+      } else {
+        dns.setTxt(record.host, [record.value]);
+      }
+    }
+  };
+  const checks = async () => {
+    const res = await app.inject({
+      method: 'POST',
+      url: `/api/v1/domains/${domainId}/verify`,
+      headers,
+    });
+    const list = (res.json() as { checks: Array<{ id: string; ok: boolean }> }).checks;
+    return Object.fromEntries(list.map((row) => [row.id, row.ok]));
+  };
+
+  publish(true, false);
+  assert.equal((await checks()).mx, false, 'a leftover MX is not accepted');
+  publish(false, true);
+  const withTwoSpf = await checks();
+  assert.equal(withTwoSpf.spf, false, 'two SPF records are not accepted');
+  assert.equal(withTwoSpf.mx, true);
+  publish(false, false);
+  const clean = await checks();
+  assert.equal(clean.mx, true);
+  assert.equal(clean.spf, true);
+});

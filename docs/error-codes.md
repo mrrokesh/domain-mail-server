@@ -23,8 +23,8 @@ Every API error returns `{ code, message, details }`. The registry is `packages/
 | API-MAIL-005  | 422  | Recipient address invalid                           | Check the email address.                             | Correct the address.                                             |
 | API-MAIL-006  | 502  | Mail server did not accept the message for delivery | We couldn't send your message.                       | Retry. If it persists, check the mail server submission logs.    |
 | API-DNS-001   | 422  | Ownership TXT record not found                      | We couldn't find your verification record.           | Add the TXT record, wait, retry.                                 |
-| API-DNS-002   | 422  | MX records not pointing to us                       | Your MX records point somewhere else.                | Update MX records.                                               |
-| API-DNS-003   | 422  | SPF missing or over 10 lookups                      | Your SPF record needs a fix.                         | Use the suggested SPF value.                                     |
+| API-DNS-002   | 422  | MX records missing, or some point somewhere else    | Your MX records point somewhere else.                | Delete every other MX record so only ours remains.               |
+| API-DNS-003   | 422  | SPF missing, duplicated, or over 10 lookups         | Your SPF record needs a fix.                         | Keep one SPF record and merge our include into it.               |
 | API-DNS-004   | 422  | DKIM record missing or wrong                        | DKIM isn't set up yet.                               | Publish the DKIM record shown.                                   |
 | API-DNS-005   | 422  | DMARC missing or invalid                            | Add a DMARC record to protect your domain.           | Publish the suggested DMARC.                                     |
 | API-DNS-006   | 422  | MTA-STS or TLS-RPT problem                          | Secure delivery settings need attention.             | Add the CNAME/TXT shown.                                         |

@@ -212,10 +212,14 @@ export async function verifyDomain(
     deps.dns.resolveTxt(`_dmarc.${name}`),
     deps.dns.resolveCname(`_mta-sts.${name}`),
   ]);
-  const mxOk = mx.some(
-    (row) => row.exchange.replace(/\.$/, '').toLowerCase() === deps.config.mxHost,
-  );
-  const spfTxt = spfRows.find((value) => value.toLowerCase().startsWith('v=spf1'));
+  // Every MX must be ours. A leftover MX from a previous provider splits incoming mail between
+  // two servers, and the old one bounces it as "user does not exist".
+  const mxOk =
+    mx.length > 0 &&
+    mx.every((row) => row.exchange.replace(/\.$/, '').toLowerCase() === deps.config.mxHost);
+  // A domain must publish exactly one SPF record; two make SPF invalid for every message.
+  const spfRecords = spfRows.filter((value) => value.toLowerCase().startsWith('v=spf1'));
+  const spfTxt = spfRecords.length === 1 ? spfRecords[0] : undefined;
   const spfOk = Boolean(
     spfTxt && spfTxt.includes(`include:${deps.config.spfInclude}`) && spfLookupCount(spfTxt) <= 10,
   );

@@ -135,16 +135,16 @@ export const ERROR_CODES = {
   'API-DNS-002': {
     code: 'API-DNS-002',
     http: 422,
-    meaning: 'MX records not pointing to us',
+    meaning: 'MX records missing, or some point somewhere else',
     message: 'Your MX records point somewhere else.',
-    action: 'Update MX records.',
+    action: 'Delete every other MX record so only ours remains.',
   },
   'API-DNS-003': {
     code: 'API-DNS-003',
     http: 422,
-    meaning: 'SPF missing or over 10 lookups',
+    meaning: 'SPF missing, duplicated, or over 10 lookups',
     message: 'Your SPF record needs a fix.',
-    action: 'Use the suggested SPF value.',
+    action: 'Keep one SPF record and merge our include into it.',
   },
   'API-DNS-004': {
     code: 'API-DNS-004',
