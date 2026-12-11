@@ -50,7 +50,7 @@ async function probe(): Promise<'up' | 'down'> {
   if (!reachability) {
     reachability = (async () => {
       const controller = new AbortController();
-      const timer = window.setTimeout(() => controller.abort(), 800);
+      const timer = window.setTimeout(() => controller.abort(), 3000);
       try {
         const response = await fetch(`${apiRoot()}/health`, {
           headers: { Accept: 'application/json' },
@@ -66,10 +66,64 @@ async function probe(): Promise<'up' | 'down'> {
       }
     })();
   }
-  return reachability;
+  const result = await reachability;
+  // Only remember "up". One slow answer must not mark the API down for the whole visit.
+  if (result === 'down') reachability = null;
+  return result;
 }
 
-async function request(path: string, init?: RequestInit, timeoutMs = 4000): Promise<unknown> {
+const USER_KEY = 'mrrokesh.user';
+let refreshing: Promise<boolean> | null = null;
+
+/**
+ * Trades the refresh cookie for a new 15-minute access token. Refresh tokens rotate and a reused
+ * one revokes the whole session, so concurrent callers must share a single in-flight refresh.
+ */
+function refreshAccess(): Promise<boolean> {
+  if (refreshing) return refreshing;
+  const attempt = (async () => {
+    try {
+      const response = await fetch(`${apiRoot()}/auth/refresh`, {
+        method: 'POST',
+        headers: { Accept: 'application/json', 'Content-Type': 'application/json' },
+        body: '{}',
+        credentials: 'same-origin',
+      });
+      if (!response.ok) return false;
+      const payload = (await response.json()) as { accessToken?: unknown };
+      if (typeof payload.accessToken !== 'string') return false;
+      writeToken(payload.accessToken);
+      return true;
+    } catch {
+      return false;
+    }
+  })();
+  refreshing = attempt;
+  void attempt.finally(() => {
+    refreshing = null;
+  });
+  return attempt;
+}
+
+/** The session really is over (refresh refused): clear it and return to sign-in, then back here. */
+function endSession() {
+  writeToken(null);
+  sessionStorage.removeItem(USER_KEY);
+  const base = (import.meta.env.BASE_URL || '/').replace(/\/?$/, '/');
+  const here = window.location.pathname;
+  if (here.startsWith(`${base}login`)) return;
+  const inApp = here.startsWith(base) ? here.slice(base.length - 1) : here;
+  window.location.assign(
+    `${base}login?expired=1&next=${encodeURIComponent(inApp + window.location.search)}`,
+  );
+}
+
+async function request(
+  path: string,
+  init?: RequestInit,
+  timeoutMs = 15000,
+  retried = false,
+): Promise<unknown> {
   const controller = new AbortController();
   const timer = window.setTimeout(() => controller.abort(), timeoutMs);
   try {
@@ -80,11 +134,17 @@ async function request(path: string, init?: RequestInit, timeoutMs = 4000): Prom
     }
     const token = readToken();
     if (token) headers.set('Authorization', `Bearer ${token}`);
-    const response = await fetch(`${apiRoot()}${path}`, {
-      ...init,
-      headers,
-      signal: controller.signal,
-    });
+    let response: Response;
+    try {
+      response = await fetch(`${apiRoot()}${path}`, {
+        ...init,
+        headers,
+        signal: controller.signal,
+      });
+    } catch {
+      // Aborted (slow) or offline. Either way, say so plainly instead of a raw browser error.
+      throw new ApiProblem('API-SRV-503', 503);
+    }
     const text = await response.text();
     let payload: unknown = null;
     if (text) {
@@ -101,6 +161,12 @@ async function request(path: string, init?: RequestInit, timeoutMs = 4000): Prom
         record && typeof record.code === 'string' && isErrorCode(record.code)
           ? record.code
           : 'API-SRV-500';
+      // Expired access token: renew quietly and repeat the request once.
+      if (response.status === 401 && token && !retried && !path.startsWith('/auth/')) {
+        window.clearTimeout(timer);
+        if (await refreshAccess()) return request(path, init, timeoutMs, true);
+        endSession();
+      }
       throw new ApiProblem(code, response.status);
     }
     return payload;
@@ -135,7 +201,7 @@ export async function writeLive<T>(
   init: RequestInit,
   parse: (input: unknown) => T | null,
 ): Promise<{ data: T; source: 'live' }> {
-  const parsed = parse(await request(path, init, 20000));
+  const parsed = parse(await request(path, init, 45000));
   if (parsed == null) throw new ApiProblem('API-SRV-500', 500);
   noteSource('live');
   return { data: parsed, source: 'live' };

@@ -192,8 +192,12 @@ export async function createMailbox(
   }
   const domain = await deps.store.findDomain(tenant.org.id, input.domainId);
   if (!domain) throw new ApiError('API-RES-404');
-  // Never create mailboxes on a domain whose ownership has not been proven.
+  // A mailbox on a domain that cannot receive or send is a dead end, so all three
+  // required groups must be live first: ownership, MX (receive), SPF and DKIM (send).
   if (!domain.isVerified) throw new ApiError('API-DNS-001');
+  if (!domain.mxVerified) throw new ApiError('API-DNS-002');
+  if (!domain.spfVerified) throw new ApiError('API-DNS-003');
+  if (!domain.dkimVerified) throw new ApiError('API-DNS-004');
   if (input.kind !== 'user') {
     assertEntitled(tenant.limits, 'sharedMailbox');
     const shared = await deps.store.countMailboxesByKind(tenant.org.id, input.kind);

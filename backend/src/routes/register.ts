@@ -158,6 +158,7 @@ function setSessionCookie(
       refreshToken,
       app.deps.config.refreshTtlSec,
       app.deps.config.nodeEnv === 'production',
+      app.deps.config.refreshCookiePath,
     ),
   );
 }
@@ -276,7 +277,13 @@ export function registerApi(app: FastifyInstance): void {
       body.refreshToken ??
       readCookie(typeof cookie === 'string' ? cookie : undefined, 'mr_refresh');
     await logoutSession(app.deps, token);
-    reply.header('set-cookie', clearRefreshCookie(app.deps.config.nodeEnv === 'production'));
+    reply.header(
+      'set-cookie',
+      clearRefreshCookie(
+        app.deps.config.nodeEnv === 'production',
+        app.deps.config.refreshCookiePath,
+      ),
+    );
     return reply.code(204).send();
   };
   app.post('/api/v1/auth/logout', postLogout);

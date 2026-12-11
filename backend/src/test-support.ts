@@ -53,3 +53,38 @@ export async function verifyOwnership(
   });
   assert.equal(verified.statusCode, 200, verified.body);
 }
+
+/** Publishes every record we ask for (ownership, MX, SPF, DKIM, DMARC) and runs the check. */
+export async function verifyAllRecords(
+  app: FastifyInstance,
+  dns: {
+    setTxt(host: string, values: string[]): void;
+    setMx(host: string, values: Array<{ exchange: string; priority: number }>): void;
+    setCname(host: string, values: string[]): void;
+  },
+  accessToken: string,
+  domainId: string,
+): Promise<void> {
+  const headers = { authorization: `Bearer ${accessToken}` };
+  const records = await app.inject({
+    method: 'GET',
+    url: `/api/v1/domains/${domainId}/dns`,
+    headers,
+  });
+  for (const record of (
+    records.json() as {
+      records: Array<{ type: string; host: string; value: string; purpose: string }>;
+    }
+  ).records) {
+    if (record.purpose === 'mx') {
+      dns.setMx(record.host, [{ exchange: 'mx1.rokeshcloud.com', priority: 10 }]);
+    } else if (record.type === 'CNAME') dns.setCname(record.host, [record.value]);
+    else dns.setTxt(record.host, [record.value]);
+  }
+  const verified = await app.inject({
+    method: 'POST',
+    url: `/api/v1/domains/${domainId}/verify`,
+    headers,
+  });
+  assert.equal(verified.statusCode, 200, verified.body);
+}

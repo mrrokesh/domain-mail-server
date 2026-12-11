@@ -17,6 +17,8 @@ export interface AppConfig {
   dataEncryptionKey: Buffer;
   accessTtlSec: number;
   refreshTtlSec: number;
+  /** URL path the refresh cookie is sent on. Behind a sub-path proxy (/domain-mail) it must include the prefix. */
+  refreshCookiePath: string;
   bcryptCost: number;
   razorpayKeyId: string;
   razorpayKeySecret: string;
@@ -110,6 +112,7 @@ export function loadConfig(): AppConfig {
     dataEncryptionKey: decodeAesKey(dataKeyMaterial),
     accessTtlSec: 15 * 60,
     refreshTtlSec: 30 * 24 * 60 * 60,
+    refreshCookiePath: process.env.REFRESH_COOKIE_PATH?.trim() || '/api/v1/auth',
     bcryptCost: BCRYPT_COST,
     razorpayKeyId: process.env.RAZORPAY_KEY_ID ?? '',
     razorpayKeySecret: process.env.RAZORPAY_KEY_SECRET ?? '',
@@ -156,6 +159,7 @@ export function testConfig(overrides: Partial<AppConfig> = {}): AppConfig {
     dataEncryptionKey: Buffer.alloc(32, 7),
     accessTtlSec: 15 * 60,
     refreshTtlSec: 30 * 24 * 60 * 60,
+    refreshCookiePath: process.env.REFRESH_COOKIE_PATH?.trim() || '/api/v1/auth',
     bcryptCost: 4,
     razorpayKeyId: 'rzp_test_local',
     razorpayKeySecret: 'razorpay-secret-test',

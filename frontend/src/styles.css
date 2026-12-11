@@ -3102,3 +3102,107 @@ table,
     min-height: var(--control-height);
   }
 }
+
+.ready-list {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: var(--space-4);
+  list-style: none;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-input);
+}
+
+.ready-list li {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+}
+
+.ready-list svg {
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+
+.ready-ok svg {
+  color: var(--color-success);
+}
+
+.ready-wait svg {
+  color: var(--color-warning);
+}
+
+.btn:disabled {
+  cursor: not-allowed;
+}
+
+/* Narrow screens: long hostnames and keys must wrap, never push the page sideways. */
+.record-cell .caption,
+.ready-list .caption {
+  overflow-wrap: anywhere;
+}
+
+.ready-list .caption {
+  display: block;
+}
+
+.recheck {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: var(--touch-target);
+}
+
+.recheck input {
+  flex-shrink: 0;
+  width: 20px;
+  height: 20px;
+  accent-color: var(--color-brand);
+}
+
+@media (max-width: 479px) {
+  .record-head {
+    flex-direction: column-reverse;
+    gap: var(--space-2);
+  }
+
+  .record-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .record-grid > .record-cell:nth-child(n + 3) {
+    grid-column: auto;
+  }
+
+  .record {
+    padding: var(--space-3);
+  }
+}
+
+/* Tablets and small laptops keep one readable column. Wide screens get a wider rail layout. */
+@media (min-width: 600px) and (max-width: 899px) {
+  .setup {
+    max-width: 680px;
+  }
+}
+
+@media (min-width: 1280px) {
+  .onboard-main {
+    width: min(100%, 1120px);
+  }
+
+  .setup-top {
+    max-width: 1120px;
+  }
+
+  .setup-body {
+    max-width: 720px;
+  }
+}
+
+/* Landscape phones with a notch: keep content out of the unsafe area. */
+.onboard-main,
+.setup-top {
+  padding-left: max(var(--gutter-mobile), env(safe-area-inset-left));
+  padding-right: max(var(--gutter-mobile), env(safe-area-inset-right));
+}

@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { testConfig } from './config';
+import { clearRefreshCookie, refreshCookie } from './http/cookies';
 import { MapDns } from './dns/lookup';
 import { HttpMailcowPlane, parseDkim } from './mail/http-mailcow';
 import { MockMailPlane } from './mail/mock-plane';
@@ -363,4 +364,13 @@ test('used or expired links return API-AUTH-005, not the wrong-password error', 
     payload: { token: 'aaaaaaaaaaaaaaaaaaaa.bbbbbbbbbbbbbbbb' },
   });
   assert.equal((verify.json() as { code: string }).code, 'API-AUTH-005');
+});
+
+test('refresh cookie path follows the sub-path the app is served under', () => {
+  assert.match(refreshCookie('t', 60, true), /Path=\/api\/v1\/auth;/);
+  const behindProxy = refreshCookie('t', 60, true, '/domain-mail/api/v1/auth');
+  assert.match(behindProxy, /Path=\/domain-mail\/api\/v1\/auth;/);
+  assert.match(behindProxy, /HttpOnly/);
+  assert.match(clearRefreshCookie(true, '/domain-mail/api/v1/auth'), /Max-Age=0/);
+  assert.equal(testConfig().refreshCookiePath, '/api/v1/auth');
 });

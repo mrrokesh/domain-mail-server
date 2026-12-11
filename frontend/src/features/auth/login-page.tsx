@@ -49,6 +49,11 @@ export function LoginPage() {
         <h1 className="h3">Welcome back</h1>
         <p className="muted">Sign in to your {brand.productName} workspace.</p>
       </header>
+      {params.get('expired') === '1' ? (
+        <p className="notice" role="status">
+          You were signed out to keep your account safe. Sign in to pick up where you left off.
+        </p>
+      ) : null}
       {params.get('reset') === '1' ? (
         <p className="notice notice-ok" role="status">
           Your password was updated. Sign in with the new one.

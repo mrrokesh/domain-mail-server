@@ -7,7 +7,7 @@ import { totpCode } from './crypto/totp';
 import { MapDns } from './dns/lookup';
 import { HttpStalwartPlane } from './mail/http-stalwart';
 import { MockMailPlane } from './mail/mock-plane';
-import { verifyEmailFor, verifyOwnership } from './test-support';
+import { verifyEmailFor, verifyAllRecords, verifyOwnership } from './test-support';
 import { buildServer, type BuildOptions } from './server';
 import { MemoryStore } from './store/memory';
 import { driveStorageLimit } from './v1/gates';
@@ -371,7 +371,7 @@ test('tenants cannot read each other and org patch cannot set abuse flags', asyn
   });
   assert.equal(domain.statusCode, 201, domain.body);
   const domainId = (domain.json() as { domain: { id: string } }).domain.id;
-  await verifyOwnership(ctx.app, ctx.dns, a.accessToken, domainId);
+  await verifyAllRecords(ctx.app, ctx.dns, a.accessToken, domainId);
   const mailbox = await ctx.app.inject({
     method: 'POST',
     url: '/api/v1/mailboxes',
@@ -451,7 +451,7 @@ test('free plan enforces domain, alias, shared mailbox, and audit limits', async
     'API-DNS-001',
     'no mailbox before ownership',
   );
-  await verifyOwnership(ctx.app, ctx.dns, account.accessToken, domainId);
+  await verifyAllRecords(ctx.app, ctx.dns, account.accessToken, domainId);
   const mailbox = await ctx.app.inject({
     method: 'POST',
     url: '/api/v1/mailboxes',
@@ -509,39 +509,24 @@ test('sending limits and dns verification gate outbound mail', async () => {
   });
   const domainBody = domain.json() as { domain: { id: string; domainName: string } };
   await verifyOwnership(ctx.app, ctx.dns, account.accessToken, domainBody.domain.id);
+  // Ownership alone is not enough: the domain must also receive (MX) and send (SPF, DKIM).
+  const early = await ctx.app.inject({
+    method: 'POST',
+    url: '/api/v1/mailboxes',
+    headers: bearer(account.accessToken),
+    payload: { domainId: domainBody.domain.id, localPart: 'ada', kind: 'user' },
+  });
+  assert.equal(early.statusCode, 422, early.body);
+  assert.equal((early.json() as { code: string }).code, 'API-DNS-002');
+  await verifyAllRecords(ctx.app, ctx.dns, account.accessToken, domainBody.domain.id);
   const mailbox = await ctx.app.inject({
     method: 'POST',
     url: '/api/v1/mailboxes',
     headers: bearer(account.accessToken),
     payload: { domainId: domainBody.domain.id, localPart: 'ada', kind: 'user' },
   });
+  assert.equal(mailbox.statusCode, 201, mailbox.body);
   const address = (mailbox.json() as { mailbox: { address: string; id: string } }).mailbox.address;
-  const blocked = await ctx.app.inject({
-    method: 'POST',
-    url: '/api/v1/mail/messages',
-    headers: bearer(account.accessToken),
-    payload: { from: address, to: ['bob@outside.test'], subject: 'Hi', text: 'Hello' },
-  });
-  assert.equal((blocked.json() as { code: string }).code, 'API-MAIL-004');
-  const records = await ctx.app.inject({
-    method: 'GET',
-    url: `/api/v1/domains/${domainBody.domain.id}/dns`,
-    headers: bearer(account.accessToken),
-  });
-  plant(
-    ctx.dns,
-    (
-      records.json() as {
-        records: Array<{ type: string; host: string; value: string; purpose: string }>;
-      }
-    ).records,
-  );
-  const verified = await ctx.app.inject({
-    method: 'POST',
-    url: `/api/v1/domains/${domainBody.domain.id}/verify`,
-    headers: bearer(account.accessToken),
-  });
-  assert.equal(verified.statusCode, 200, verified.body);
   const tooMany = await ctx.app.inject({
     method: 'POST',
     url: '/api/v1/mail/messages',

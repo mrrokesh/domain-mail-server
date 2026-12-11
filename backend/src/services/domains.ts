@@ -205,23 +205,24 @@ export async function verifyDomain(
       checks: [{ id: 'ownership', ok: false, code: 'API-DNS-001' }],
     });
   }
-  const mx = await deps.dns.resolveMx(name);
+  const [mx, spfRows, dkimTxt, dmarcRows, mtaRows] = await Promise.all([
+    deps.dns.resolveMx(name),
+    deps.dns.resolveTxt(name),
+    deps.dns.resolveTxt(`${key.selector}._domainkey.${name}`),
+    deps.dns.resolveTxt(`_dmarc.${name}`),
+    deps.dns.resolveCname(`_mta-sts.${name}`),
+  ]);
   const mxOk = mx.some(
     (row) => row.exchange.replace(/\.$/, '').toLowerCase() === deps.config.mxHost,
   );
-  const spfTxt = (await deps.dns.resolveTxt(name)).find((value) =>
-    value.toLowerCase().startsWith('v=spf1'),
-  );
+  const spfTxt = spfRows.find((value) => value.toLowerCase().startsWith('v=spf1'));
   const spfOk = Boolean(
     spfTxt && spfTxt.includes(`include:${deps.config.spfInclude}`) && spfLookupCount(spfTxt) <= 10,
   );
-  const dkimTxt = await deps.dns.resolveTxt(`${key.selector}._domainkey.${name}`);
   const expected = key.publicKeyDns.replace(/\s+/g, '');
   const dkimOk = dkimTxt.some((value) => value.replace(/\s+/g, '') === expected);
-  const dmarcOk = (await deps.dns.resolveTxt(`_dmarc.${name}`)).some((value) =>
-    value.toLowerCase().startsWith('v=dmarc1'),
-  );
-  const mtaOk = (await deps.dns.resolveCname(`_mta-sts.${name}`)).some(
+  const dmarcOk = dmarcRows.some((value) => value.toLowerCase().startsWith('v=dmarc1'));
+  const mtaOk = mtaRows.some(
     (value) => value.replace(/\.$/, '').toLowerCase() === 'mta-sts.rokeshcloud.com',
   );
   const score = [true, mxOk, spfOk, dkimOk, dmarcOk].filter(Boolean).length * 20;

@@ -1,6 +1,15 @@
 import type { ErrorCode } from '@mrrokesh/shared';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { ArrowRight, Check, CheckCircle2, Copy, Inbox, RefreshCw, Users } from 'lucide-react';
+import {
+  ArrowRight,
+  Check,
+  CheckCircle2,
+  Clock,
+  Copy,
+  Inbox,
+  RefreshCw,
+  Users,
+} from 'lucide-react';
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
 import { z } from 'zod';
@@ -83,7 +92,10 @@ export function OnboardingPage() {
     domains.find((item) => !item.ready) ??
     domains[0] ??
     null;
-  const current: View | null = view ?? (data ? viewFor(data.nextStep) : null);
+  const readyDomain = domains.find((item) => item.ready) ?? null;
+  const wanted: View | null = view ?? (data ? viewFor(data.nextStep) : null);
+  // A mailbox needs a domain that can both receive and send. Never show that step before then.
+  const current: View | null = wanted === 'mailbox' && !readyDomain ? 'dns' : wanted;
 
   const refresh = () => queryClient.invalidateQueries({ queryKey: ['onboarding'] });
 
@@ -121,7 +133,7 @@ export function OnboardingPage() {
             const reachable =
               done ||
               (step.view === 'dns' && domains.length > 0) ||
-              (step.view === 'mailbox' && Boolean(active?.ownershipVerified));
+              (step.view === 'mailbox' && Boolean(readyDomain));
             return (
               <li
                 key={step.view}
@@ -188,10 +200,10 @@ export function OnboardingPage() {
             onAddAnother={() => setView('domain')}
           />
         ) : null}
-        {current === 'mailbox' && active ? (
+        {current === 'mailbox' && readyDomain ? (
           <CreateMailbox
             domains={domains}
-            preferred={active}
+            preferred={active?.ready ? active : readyDomain}
             emailLocal={user?.email.split('@')[0] ?? ''}
             counts={data.mailboxes}
             onCreated={async () => {
@@ -342,7 +354,13 @@ function ConnectDns({
         if (!quiet)
           setNote('We cannot see the verification record yet. DNS can take a few minutes.');
       } else if (!quiet) {
-        setNote(error instanceof ApiProblem ? error.message : 'The check failed. Try again.');
+        setNote(
+          error instanceof ApiProblem && error.code === 'API-SRV-503'
+            ? 'The check is taking longer than usual. Your records are not lost. Try again in a moment.'
+            : error instanceof ApiProblem
+              ? error.message
+              : 'The check failed. Try again.',
+        );
       }
     } finally {
       await onChanged();
@@ -365,6 +383,15 @@ function ConnectDns({
     dkim: domain.dkimVerified,
     dmarc: domain.dmarcVerified,
   };
+  const required = [
+    { label: 'Verify your domain', ok: domain.ownershipVerified, missing: 'Add the TXT record' },
+    { label: 'Receive mail', ok: domain.mxVerified, missing: 'Add the MX record' },
+    {
+      label: 'Send mail',
+      ok: domain.spfVerified && domain.dkimVerified,
+      missing: `Add the ${[!domain.spfVerified && 'SPF', !domain.dkimVerified && 'DKIM'].filter(Boolean).join(' and ')} record`,
+    },
+  ];
   const grouped = useMemo(() => {
     const byPurpose = new Map<string, DnsRecord>();
     for (const record of records.data ?? []) byPurpose.set(record.purpose, record);
@@ -475,7 +502,7 @@ function ConnectDns({
             <Icon icon={RefreshCw} size={16} />
             {checking ? 'Checking DNS' : 'Check my DNS now'}
           </button>
-          <label className="caption cluster muted">
+          <label className="caption muted recheck">
             <input
               type="checkbox"
               checked={auto}
@@ -497,12 +524,23 @@ function ConnectDns({
         ) : null}
       </div>
 
+      <ul className="ready-list" aria-label="Required records">
+        {required.map((item) => (
+          <li key={item.label} className={item.ok ? 'ready-ok' : 'ready-wait'}>
+            <Icon icon={item.ok ? CheckCircle2 : Clock} size={16} />
+            <span>
+              <span className="strong">{item.label}</span>
+              <span className="caption muted"> {item.ok ? 'Found' : item.missing}</span>
+            </span>
+          </li>
+        ))}
+      </ul>
       <div className="cluster">
         <button
           className="btn btn-primary"
           type="button"
           onClick={onContinue}
-          disabled={!domain.ownershipVerified}
+          disabled={!domain.ready}
         >
           Continue to create a mailbox
         </button>
@@ -510,10 +548,10 @@ function ConnectDns({
           Add another domain
         </button>
       </div>
-      {!domain.ownershipVerified ? (
+      {!domain.ready ? (
         <p className="caption muted">
-          Continue unlocks as soon as we can see the verification record. You can finish the other
-          records later.
+          Continue unlocks when all three are found. We re-check for you, or press Check my DNS now
+          after you save the records.
         </p>
       ) : null}
     </section>
@@ -619,10 +657,8 @@ function CreateMailbox({
   counts: Status['mailboxes'];
   onCreated: () => Promise<void>;
 }) {
-  const usable = domains.filter((item) => item.ownershipVerified);
-  const [domainId, setDomainId] = useState(
-    (preferred.ownershipVerified ? preferred : usable[0])?.id ?? '',
-  );
+  const usable = domains.filter((item) => item.ready);
+  const [domainId, setDomainId] = useState((preferred.ready ? preferred : usable[0])?.id ?? '');
   const [local, setLocal] = useState(emailLocal.toLowerCase().replace(/[^a-z0-9._+-]/g, ''));
   const [code, setCode] = useState<ErrorCode | null>(null);
   const [localError, setLocalError] = useState<string | undefined>();

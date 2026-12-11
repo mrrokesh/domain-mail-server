@@ -1,8 +1,13 @@
-export function refreshCookie(token: string, maxAgeSec: number, secure: boolean): string {
+export function refreshCookie(
+  token: string,
+  maxAgeSec: number,
+  secure: boolean,
+  path = '/api/v1/auth',
+): string {
   const parts = [
     `mr_refresh=${encodeURIComponent(token)}`,
     'HttpOnly',
-    'Path=/api/v1/auth',
+    `Path=${path}`,
     'SameSite=Lax',
     `Max-Age=${maxAgeSec}`,
   ];
@@ -10,8 +15,8 @@ export function refreshCookie(token: string, maxAgeSec: number, secure: boolean)
   return parts.join('; ');
 }
 
-export function clearRefreshCookie(secure: boolean): string {
-  return refreshCookie('', 0, secure);
+export function clearRefreshCookie(secure: boolean, path = '/api/v1/auth'): string {
+  return refreshCookie('', 0, secure, path);
 }
 
 export function readCookie(header: string | undefined, name: string): string | undefined {

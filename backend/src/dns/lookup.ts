@@ -38,7 +38,8 @@ export class MapDns implements DnsLookup {
 }
 
 export class LiveDns implements DnsLookup {
-  private readonly resolver = new Resolver();
+  // Bounded so one unreachable nameserver cannot stall a whole check for tens of seconds.
+  private readonly resolver = new Resolver({ timeout: 2500, tries: 2 });
 
   async resolveTxt(hostname: string): Promise<string[]> {
     return this.quiet(async () => {
