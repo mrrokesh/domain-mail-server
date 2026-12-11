@@ -52,6 +52,11 @@ export function LoginPage() {
           Access your {brand.productName} mailbox, calendar, and admin console.
         </p>
       </header>
+      {params.get('reset') === '1' ? (
+        <p className="notice notice-ok" role="status">
+          Your password was updated. Sign in with the new one.
+        </p>
+      ) : null}
       <form className="stack" onSubmit={onSubmit} noValidate>
         <Field
           label="Email address"

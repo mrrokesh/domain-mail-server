@@ -29,7 +29,7 @@ export function ResetPasswordPage() {
         { method: 'POST', body: JSON.stringify({ token, password }) },
         () => ({}),
       );
-      navigate('/login', { replace: true });
+      navigate('/login?reset=1', { replace: true });
     } catch (error) {
       setCode(problemCode(error));
     } finally {
