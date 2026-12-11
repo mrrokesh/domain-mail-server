@@ -8,6 +8,7 @@ import { ApiError } from '../errors';
 import type { AppDeps } from '../app-deps';
 import type { DomainRecord } from '../store/types';
 import { assertEntitled, assertWritable, writeAudit, type TenantContext } from './access';
+import { assertEmailVerified } from './email-verification';
 import type { AuthMeta } from './auth';
 
 const DOMAIN_RE = /^(?=.{1,253}$)(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$/;
@@ -89,6 +90,7 @@ export async function createDomain(
   meta: AuthMeta,
 ): Promise<{ domain: ReturnType<typeof presentDomain>; records: DnsRecordView[] }> {
   assertWritable(tenant.subscription, deps.now());
+  assertEmailVerified(tenant.user);
   if (!DOMAIN_RE.test(domainName)) {
     throw new ApiError('API-VAL-001', {
       fields: [{ path: 'domainName', message: 'Enter a domain like example.com.' }],
@@ -104,8 +106,26 @@ export async function createDomain(
   const count = await deps.store.countDomains(tenant.org.id);
   if (!withinCap(count, tenant.limits.maxDomains)) throw new ApiError('API-QUOTA-005');
   const now = deps.now();
-  const dkim = generateDkimKey(now);
-  const encrypted = encryptString(deps.config.dataEncryptionKey, dkim.privateKeyPem);
+  // Register the domain with the mail engine first. Engines that sign with their own key
+  // (Mailcow) must supply it, otherwise the DKIM record we show would not match what signs.
+  const sync = await deps.mail.ensureTenant({
+    organizationId: tenant.org.id,
+    stalwartTenantId: tenant.org.stalwartTenantId,
+    name: domainName,
+  });
+  const generated = generateDkimKey(now);
+  let dkim = generated;
+  let managedKey = false;
+  if (deps.mail.ensureDomainKey) {
+    const engineKey = await deps.mail.ensureDomainKey(domainName);
+    if (!engineKey) throw new ApiError('API-SRV-500');
+    dkim = { ...generated, selector: engineKey.selector, publicKeyDns: engineKey.publicKeyDns };
+    managedKey = true;
+  }
+  const encrypted = encryptString(
+    deps.config.dataEncryptionKey,
+    managedKey ? 'managed-by-mail-engine' : generated.privateKeyPem,
+  );
   const domain: DomainRecord = {
     id: crypto.randomUUID(),
     organizationId: tenant.org.id,
@@ -137,11 +157,6 @@ export async function createDomain(
     createdAt: now,
   });
   if (inserted === 'duplicate') throw new ApiError('API-DNS-007');
-  const sync = await deps.mail.ensureTenant({
-    organizationId: tenant.org.id,
-    stalwartTenantId: tenant.org.stalwartTenantId,
-    name: domainName,
-  });
   await writeAudit(deps.store, {
     at: now,
     organizationId: tenant.org.id,

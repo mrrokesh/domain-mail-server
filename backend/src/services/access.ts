@@ -217,6 +217,7 @@ export function presentUser(user: UserRecord) {
     mfaEnabled: user.mfaEnabled,
     isActive: user.isActive,
     deletedAt: user.deletedAt ? user.deletedAt.toISOString() : null,
+    emailVerified: user.emailVerifiedAt !== null,
     createdAt: user.createdAt.toISOString(),
   };
 }

@@ -99,6 +99,8 @@ export interface UserRecord {
   isActive: boolean;
   deletedAt: Date | null;
   lastLoginAt: Date | null;
+  /** Null until the person opens the emailed verification link. */
+  emailVerifiedAt: Date | null;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -114,6 +116,7 @@ export interface UserPatch {
   isActive?: boolean;
   deletedAt?: Date | null;
   lastLoginAt?: Date | null;
+  emailVerifiedAt?: Date | null;
 }
 
 export interface RefreshRecord {

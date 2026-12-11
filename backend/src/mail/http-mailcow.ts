@@ -18,6 +18,18 @@ function parseApiResult(body: unknown): MailcowResult {
   return { ok, msg, raw: body };
 }
 
+/** Reads Mailcow's /get/dkim answer. Empty object or array means no key yet. */
+export function parseDkim(body: unknown): { selector: string; publicKeyDns: string } | null {
+  const row = Array.isArray(body) ? body[0] : body;
+  if (!row || typeof row !== 'object') return null;
+  const data = row as { dkim_txt?: string; pubkey?: string; dkim_selector?: string };
+  const selector = data.dkim_selector;
+  if (!selector) return null;
+  if (data.dkim_txt) return { selector, publicKeyDns: data.dkim_txt.trim() };
+  if (data.pubkey) return { selector, publicKeyDns: `v=DKIM1;k=rsa;p=${data.pubkey}` };
+  return null;
+}
+
 function splitAddress(address: string): [string, string] {
   const at = address.lastIndexOf('@');
   if (at <= 0) throw new Error(`Invalid mailbox address: ${address}`);
@@ -62,6 +74,7 @@ export class HttpMailcowPlane implements MailPlane {
     principalId: string;
     address: string;
     kind: MailboxKind;
+    quotaMb?: number;
   }): Promise<{ syncStatus: 'synced' | 'pending' }> {
     await this.mirror.ensurePrincipal(input);
     const address = input.address.toLowerCase();
@@ -78,7 +91,7 @@ export class HttpMailcowPlane implements MailPlane {
         name: local,
         password,
         password2: password,
-        quota: this.quotaMb,
+        quota: input.quotaMb ? String(input.quotaMb) : this.quotaMb,
         force_pw_update: '0',
         tls_enforce_in: '0',
         tls_enforce_out: '0',
@@ -91,6 +104,34 @@ export class HttpMailcowPlane implements MailPlane {
         throw new Error(result.msg || 'Could not create Mailcow mailbox');
       }
     });
+  }
+
+  /**
+   * Mailcow signs outgoing mail with a key it generates per domain. Create it if missing and
+   * return its public half so the DNS record we hand the customer matches the signing key.
+   */
+  async ensureDomainKey(
+    domainName: string,
+  ): Promise<{ selector: string; publicKeyDns: string } | null> {
+    const domain = domainName.toLowerCase();
+    try {
+      await this.ensureDomain(domain, domain);
+      let key = parseDkim(await this.request('GET', `/get/dkim/${encodeURIComponent(domain)}`));
+      if (!key) {
+        const body = await this.request('POST', '/add/dkim', {
+          domains: domain,
+          dkim_selector: 'dkim',
+          key_size: 2048,
+        });
+        const result = parseApiResult(body);
+        if (!result.ok) throw new Error(result.msg || 'Could not create Mailcow DKIM key');
+        key = parseDkim(await this.request('GET', `/get/dkim/${encodeURIComponent(domain)}`));
+      }
+      return key;
+    } catch (error) {
+      console.warn('[mailcow] dkim', error instanceof Error ? error.message : error);
+      return null;
+    }
   }
 
   async upsertAlias(input: {
@@ -177,11 +218,13 @@ export class HttpMailcowPlane implements MailPlane {
     const body = await this.request('POST', '/add/domain', {
       domain,
       description: description || domain,
-      aliases: '400',
-      mailboxes: '50',
+      aliases: '5000',
+      mailboxes: '1000',
       defquota: this.quotaMb,
-      maxquota: String(Math.max(Number(this.quotaMb) * 4, 10240)),
-      quota: String(Math.max(Number(this.quotaMb) * 50, 51200)),
+      // Plans go up to 100 GB per mailbox. This app enforces the plan; Mailcow just must not
+      // reject what the plan allows.
+      maxquota: '204800',
+      quota: '5242880',
       active: '1',
       relayhost: '0',
       backupmx: '0',

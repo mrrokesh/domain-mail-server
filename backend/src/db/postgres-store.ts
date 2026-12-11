@@ -148,6 +148,7 @@ function mapUser(row: Row): UserRecord {
     isActive: flag(row, 'is_active'),
     deletedAt: whenOrNull(row, 'deleted_at'),
     lastLoginAt: whenOrNull(row, 'last_login_at'),
+    emailVerifiedAt: whenOrNull(row, 'email_verified_at'),
     createdAt: when(row, 'created_at'),
     updatedAt: when(row, 'updated_at'),
   };
@@ -388,6 +389,7 @@ export class PostgresStore implements ControlStore {
         is_active = ${next.isActive},
         deleted_at = ${stamp(next.deletedAt)},
         last_login_at = ${stamp(next.lastLoginAt)},
+        email_verified_at = ${stamp(next.emailVerifiedAt)},
         updated_at = ${stamp(next.updatedAt)}
       where id = ${userId}
     `,
@@ -1257,12 +1259,12 @@ async function insertUserTx(tx: Sql, user: UserRecord): Promise<unknown> {
     insert into users (
       id, organization_id, email, full_name, role, password_hash, pepper_version,
       totp_secret_enc, totp_secret_iv, mfa_enabled, is_active, deleted_at, last_login_at,
-      created_at, updated_at
+      email_verified_at, created_at, updated_at
     ) values (
       ${user.id}, ${user.organizationId}, ${user.email}, ${user.fullName}, ${user.role}::org_role,
       ${user.passwordHash}, ${user.pepperVersion}, ${user.totpSecretEnc}, ${user.totpSecretIv},
       ${user.mfaEnabled}, ${user.isActive}, ${stamp(user.deletedAt)}, ${stamp(user.lastLoginAt)},
-      ${stamp(user.createdAt)}, ${stamp(user.updatedAt)}
+      ${stamp(user.emailVerifiedAt)}, ${stamp(user.createdAt)}, ${stamp(user.updatedAt)}
     )
   `;
 }

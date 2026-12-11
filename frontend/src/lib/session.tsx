@@ -14,6 +14,8 @@ export interface SessionUser {
   plan: PlanTier;
   role: string;
   isOperator?: boolean;
+  /** False until the emailed link is used. Undefined (older sessions) counts as verified. */
+  emailVerified?: boolean;
   preview: boolean;
 }
 
@@ -21,6 +23,7 @@ interface SessionValue {
   user: SessionUser | null;
   signIn: (user: SessionUser, accessToken: string | null) => void;
   signOut: () => void;
+  markEmailVerified: () => void;
 }
 
 const SessionContext = createContext<SessionValue | null>(null);
@@ -49,6 +52,14 @@ export function SessionProvider({ children }: { children: ReactNode }) {
         writeToken(accessToken);
         sessionStorage.setItem(USER_KEY, JSON.stringify(next));
         setUser(next);
+      },
+      markEmailVerified: () => {
+        setUser((current) => {
+          if (!current) return current;
+          const next = { ...current, emailVerified: true };
+          sessionStorage.setItem(USER_KEY, JSON.stringify(next));
+          return next;
+        });
       },
       signOut: () => {
         const token = readToken();

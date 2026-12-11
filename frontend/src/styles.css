@@ -2300,3 +2300,240 @@ tbody tr:hover {
 .free-perks svg {
   color: var(--color-success);
 }
+
+/* First-run setup, email verification, and the workspace "finish setup" banner. */
+.onboard-main {
+  width: min(100%, 880px);
+  margin: 0 auto;
+  padding: var(--space-8) var(--gutter-mobile) var(--space-16);
+}
+
+.onboard-card {
+  display: grid;
+  gap: var(--space-6);
+  padding: var(--space-8);
+  background: var(--color-bg);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-soft);
+}
+
+.stepper {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-6);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.step-button {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--touch-target);
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-weight: 500;
+  color: var(--color-text-secondary);
+  cursor: pointer;
+}
+
+.step-button:disabled {
+  cursor: default;
+}
+
+.step-dot {
+  display: inline-grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: var(--radius-pill);
+  border: 1.5px solid var(--color-border);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.step-here .step-button {
+  color: var(--color-text-primary);
+}
+
+.step-here .step-dot {
+  background: var(--color-brand);
+  border-color: var(--color-brand);
+  color: var(--color-on-brand);
+}
+
+.step-done .step-dot {
+  background: color-mix(in srgb, var(--color-success) 14%, var(--color-bg));
+  border-color: color-mix(in srgb, var(--color-success) 40%, transparent);
+  color: color-mix(in srgb, var(--color-success) 70%, var(--color-text-primary));
+}
+
+.record-list {
+  display: grid;
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.record {
+  display: grid;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-input);
+  background: var(--color-surface);
+}
+
+.record-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: var(--space-3);
+}
+
+.record-grid {
+  display: grid;
+  grid-template-columns: 80px minmax(0, 1fr);
+  gap: var(--space-3) var(--space-4);
+  margin: 0;
+}
+
+.record-grid > .record-cell:nth-child(n + 3) {
+  grid-column: 1 / -1;
+}
+
+.record-cell {
+  min-width: 0;
+}
+
+.record-cell dd {
+  margin: 0;
+}
+
+.cell-value {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.cell-text {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  user-select: all;
+}
+
+.status-chip {
+  flex-shrink: 0;
+  padding: 2px var(--space-3);
+  border-radius: var(--radius-pill);
+  font-size: 12px;
+  font-weight: 600;
+  border: 1px solid var(--color-border);
+  color: var(--color-text-secondary);
+}
+
+.status-chip-ok {
+  background: color-mix(in srgb, var(--color-success) 12%, var(--color-bg));
+  border-color: color-mix(in srgb, var(--color-success) 35%, transparent);
+  color: color-mix(in srgb, var(--color-success) 65%, var(--color-text-primary));
+}
+
+.status-chip-wait {
+  background: color-mix(in srgb, var(--color-warning) 12%, var(--color-bg));
+  border-color: color-mix(in srgb, var(--color-warning) 35%, transparent);
+  color: color-mix(in srgb, var(--color-warning) 62%, var(--color-text-primary));
+}
+
+.tips {
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-input);
+}
+
+.tips summary {
+  cursor: pointer;
+  font-weight: 500;
+}
+
+.tips dl {
+  margin: var(--space-3) 0 0;
+}
+
+.tips dd {
+  margin: 0;
+}
+
+.notice {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0;
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-input);
+  border: 1px solid var(--color-border);
+}
+
+.notice-ok {
+  background: color-mix(in srgb, var(--color-success) 10%, var(--color-bg));
+  border-color: color-mix(in srgb, var(--color-success) 30%, transparent);
+}
+
+.address-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: end;
+  gap: var(--space-3);
+}
+
+.address-at {
+  padding-bottom: var(--space-3);
+  font-weight: 600;
+  color: var(--color-text-secondary);
+}
+
+.verify-icon {
+  display: inline-grid;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  border-radius: var(--radius-card);
+  background: color-mix(in srgb, var(--color-brand) 12%, var(--color-bg));
+  color: color-mix(in srgb, var(--color-brand) 72%, var(--color-text-primary));
+}
+
+.verify-icon-ok {
+  background: color-mix(in srgb, var(--color-success) 14%, var(--color-bg));
+  color: color-mix(in srgb, var(--color-success) 65%, var(--color-text-primary));
+}
+
+.setup-banner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin-bottom: var(--space-4);
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid color-mix(in srgb, var(--color-brand) 28%, transparent);
+  border-radius: var(--radius-input);
+  background: color-mix(in srgb, var(--color-brand) 8%, var(--color-bg));
+}
+
+@media (max-width: 600px) {
+  .onboard-card {
+    padding: var(--space-4);
+  }
+
+  .address-row {
+    grid-template-columns: 1fr;
+  }
+
+  .address-at {
+    display: none;
+  }
+}

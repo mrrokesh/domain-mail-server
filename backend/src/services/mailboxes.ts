@@ -2,6 +2,7 @@ import crypto from 'node:crypto';
 import { quotaBytes, seatCap, withinCap } from '../billing/entitlements';
 import { hashPassword, newOpaqueToken, passwordPolicyError } from '../crypto/password';
 import { ApiError } from '../errors';
+import { assertEmailVerified } from './email-verification';
 import type { AppDeps } from '../app-deps';
 import type { MailboxRecord, OrgRecord, OrgRole, UserRecord } from '../store/types';
 import {
@@ -10,6 +11,7 @@ import {
   assertEntitled,
   assertRole,
   assertWritable,
+  effectiveLimits,
   presentMailbox,
   presentUser,
   writeAudit,
@@ -58,6 +60,8 @@ export async function createUserAccount(
     isActive: true,
     deletedAt: null,
     lastLoginAt: null,
+    // An admin created this person, so the admin vouches for the address.
+    emailVerifiedAt: now,
     createdAt: now,
     updatedAt: now,
   };
@@ -180,6 +184,7 @@ export async function createMailbox(
 ) {
   assertRole(tenant.user.role, USER_MANAGERS);
   assertWritable(tenant.subscription, deps.now());
+  assertEmailVerified(tenant.user);
   if (!LOCAL_RE.test(input.localPart)) {
     throw new ApiError('API-VAL-001', {
       fields: [{ path: 'localPart', message: 'Use letters, numbers, dots, or plus tags.' }],
@@ -187,6 +192,8 @@ export async function createMailbox(
   }
   const domain = await deps.store.findDomain(tenant.org.id, input.domainId);
   if (!domain) throw new ApiError('API-RES-404');
+  // Never create mailboxes on a domain whose ownership has not been proven.
+  if (!domain.isVerified) throw new ApiError('API-DNS-001');
   if (input.kind !== 'user') {
     assertEntitled(tenant.limits, 'sharedMailbox');
     const shared = await deps.store.countMailboxesByKind(tenant.org.id, input.kind);
@@ -231,6 +238,7 @@ export async function createMailbox(
     principalId: mailbox.stalwartPrincipalId,
     address,
     kind: mailbox.kind,
+    quotaMb: Math.round(mailbox.quotaBytes / (1024 * 1024)),
   });
   await writeAudit(deps.store, {
     at: now,
@@ -407,12 +415,15 @@ export async function ensurePrimaryMailbox(
   const domain = (await deps.store.listDomains(org.id)).find(
     (row) => row.domainName === domainName,
   );
-  if (!domain) return;
+  if (!domain || !domain.isVerified || !user.emailVerifiedAt) return;
   const existing = (await deps.store.listMailboxes(org.id)).find(
     (row) => row.userId === user.id && row.kind === 'user',
   );
   if (existing) return;
   const now = deps.now();
+  const subscription = await deps.store.findSubscription(org.id);
+  const plan = subscription ? await deps.store.findPlanById(subscription.planId) : null;
+  if (!subscription || !plan) return;
   const mailbox: MailboxRecord = {
     id: crypto.randomUUID(),
     organizationId: org.id,
@@ -421,7 +432,7 @@ export async function ensurePrimaryMailbox(
     kind: 'user',
     address: `${localPart}@${domainName}`,
     stalwartPrincipalId: `pr_${crypto.randomUUID()}`,
-    quotaBytes: 15 * 1024 * 1024 * 1024,
+    quotaBytes: quotaBytes(effectiveLimits(plan, subscription).storageGbPerSeat),
     usedBytes: 0,
     archiveAutoExpand: false,
     createdAt: now,
@@ -434,6 +445,7 @@ export async function ensurePrimaryMailbox(
     principalId: mailbox.stalwartPrincipalId,
     address: mailbox.address,
     kind: mailbox.kind,
+    quotaMb: Math.round(mailbox.quotaBytes / (1024 * 1024)),
   });
   await writeAudit(deps.store, {
     at: now,

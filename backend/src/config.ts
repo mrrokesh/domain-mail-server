@@ -26,6 +26,16 @@ export interface AppConfig {
   spfInclude: string;
   dmarcRua: string;
   tlsRptRua: string;
+  /** Outbound SMTP for product emails. Empty host means log to the console instead. */
+  smtpHost: string;
+  smtpPort: number;
+  smtpSecure: boolean;
+  smtpUser: string;
+  smtpPass: string;
+  smtpFrom: string;
+  notifyBaseUrl: string;
+  notifyApiKey: string;
+  notifyFrom: string;
   webauthnRpId: string;
   webauthnRpName: string;
   webauthnOrigin: string;
@@ -107,6 +117,15 @@ export function loadConfig(): AppConfig {
     spfInclude: process.env.SPF_INCLUDE ?? 'spf.rokeshcloud.com',
     dmarcRua: process.env.DMARC_RUA ?? 'dmarc@rokeshcloud.com',
     tlsRptRua: process.env.TLSRPT_RUA ?? 'tlsrpt@rokeshcloud.com',
+    smtpHost: process.env.SMTP_HOST ?? '',
+    smtpPort: Number(process.env.SMTP_PORT ?? 587),
+    smtpSecure: process.env.SMTP_SECURE === 'true',
+    smtpUser: process.env.SMTP_USER ?? '',
+    smtpPass: process.env.SMTP_PASS ?? '',
+    smtpFrom: process.env.SMTP_FROM ?? 'MR Rokesh Mail <no-reply@rokeshcloud.com>',
+    notifyBaseUrl: process.env.NOTIFY_BASE_URL ?? 'https://notifications.rokeshcloud.com',
+    notifyApiKey: process.env.NOTIFY_API_KEY ?? '',
+    notifyFrom: process.env.NOTIFY_FROM ?? 'MR Rokesh Mail <noreply@notifications.rokeshcloud.com>',
     webauthnRpId: process.env.WEBAUTHN_RP_ID ?? 'localhost',
     webauthnRpName: 'MR Rokesh Mail',
     webauthnOrigin: process.env.WEB_URL ?? 'http://127.0.0.1:5173',
@@ -144,6 +163,15 @@ export function testConfig(overrides: Partial<AppConfig> = {}): AppConfig {
     spfInclude: 'spf.rokeshcloud.com',
     dmarcRua: 'dmarc@rokeshcloud.com',
     tlsRptRua: 'tlsrpt@rokeshcloud.com',
+    smtpHost: '',
+    smtpPort: 587,
+    smtpSecure: false,
+    smtpUser: '',
+    smtpPass: '',
+    smtpFrom: 'MR Rokesh Mail <no-reply@rokeshcloud.com>',
+    notifyBaseUrl: 'https://notifications.rokeshcloud.com',
+    notifyApiKey: '',
+    notifyFrom: 'MR Rokesh Mail <noreply@notifications.rokeshcloud.com>',
     webauthnRpId: 'localhost',
     webauthnRpName: 'MR Rokesh Mail',
     webauthnOrigin: 'http://127.0.0.1:5173',

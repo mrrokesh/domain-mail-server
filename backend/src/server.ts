@@ -8,6 +8,7 @@ import { ApiError, BadJsonError } from './errors';
 import { MemoryRateLimiter, type RateLimiter } from './http/rate-limit';
 import type { MailPlane } from './mail/plane';
 import { MockMailPlane } from './mail/mock-plane';
+import { createMailer, type Mailer } from './mail/transactional';
 import { registerApi } from './routes/register';
 import { registerV1 } from './routes/v1-modules';
 import { registerWopi } from './wopi/routes';
@@ -28,6 +29,7 @@ export interface BuildOptions {
   dns?: DnsLookup;
   rates?: RateLimiter;
   now?: () => Date;
+  mailer?: Mailer;
 }
 
 export function buildServer(options?: BuildOptions) {
@@ -37,6 +39,30 @@ export function buildServer(options?: BuildOptions) {
     store: options?.store ?? new MemoryStore(),
     workspace: options?.workspace ?? new WorkspaceStore(),
     mail: options?.mail ?? new MockMailPlane(),
+    mailer:
+      options?.mailer ??
+      createMailer(
+        {
+          notify: config.notifyApiKey
+            ? {
+                baseUrl: config.notifyBaseUrl,
+                apiKey: config.notifyApiKey,
+                from: config.notifyFrom,
+              }
+            : null,
+          smtp: config.smtpHost
+            ? {
+                host: config.smtpHost,
+                port: config.smtpPort,
+                secure: config.smtpSecure,
+                user: config.smtpUser,
+                pass: config.smtpPass,
+                from: config.smtpFrom,
+              }
+            : null,
+        },
+        config.nodeEnv !== 'test',
+      ),
     dns: options?.dns ?? new LiveDns(),
     challenges: new Map(),
     rates: options?.rates ?? new MemoryRateLimiter(),

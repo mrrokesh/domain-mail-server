@@ -41,7 +41,7 @@ export function SignupPage() {
     try {
       const result = await requestSignUp({ ...parsed.data, plan });
       signIn(result.user, result.accessToken);
-      navigate('/mail');
+      navigate(result.user.emailVerified === false ? '/verify-email' : '/onboarding');
     } catch (error) {
       setCode(problemCode(error));
     } finally {

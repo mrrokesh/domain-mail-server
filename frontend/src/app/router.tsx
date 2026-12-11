@@ -4,8 +4,18 @@ import { AuthShell } from '../components/shell/auth-shell';
 import { MarketingShell } from '../components/shell/marketing-shell';
 import { RequireSession } from '../components/shell/require-session';
 import { WorkspaceShell } from '../components/shell/workspace-shell';
+import { OnboardingShell } from '../components/shell/onboarding-shell';
 import { NotFoundPage } from './not-found-page';
 
+const VerifyEmailPage = lazy(() =>
+  import('../features/auth/verify-email-page').then((m) => ({ default: m.VerifyEmailPage })),
+);
+const ResetPasswordPage = lazy(() =>
+  import('../features/auth/reset-password-page').then((m) => ({ default: m.ResetPasswordPage })),
+);
+const OnboardingPage = lazy(() =>
+  import('../features/onboarding/onboarding-page').then((m) => ({ default: m.OnboardingPage })),
+);
 const BrandPage = lazy(() =>
   import('../features/admin/brand-page').then((m) => ({ default: m.BrandPage })),
 );
@@ -121,8 +131,13 @@ export function AppRoutes() {
         <Route path="login" element={<LoginPage />} />
         <Route path="signup" element={<SignupPage />} />
         <Route path="forgot-password" element={<ForgotPage />} />
+        <Route path="reset-password" element={<ResetPasswordPage />} />
+        <Route path="verify-email" element={<VerifyEmailPage />} />
       </Route>
       <Route element={<RequireSession />}>
+        <Route element={<OnboardingShell />}>
+          <Route path="onboarding" element={<OnboardingPage />} />
+        </Route>
         <Route element={<WorkspaceShell />}>
           <Route path="mail" element={<MailPage />} />
           <Route path="chat" element={<ChatPage />} />

@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { verifyEmailFor, verifyOwnership } from './test-support';
 import test from 'node:test';
 import { testConfig } from './config';
 import { MapDns } from './dns/lookup';
@@ -30,6 +31,7 @@ test('mail workspace features: drafts, templates, rules, preferences, admin over
     },
   });
   assert.equal(signup.statusCode, 201, signup.body);
+  await verifyEmailFor(app, 'ada@northwind.example');
   const token = (signup.json() as { accessToken: string }).accessToken;
   const headers = { authorization: `Bearer ${token}` };
 
@@ -142,6 +144,12 @@ test('mail workspace features: drafts, templates, rules, preferences, admin over
     payload: { domainName: 'northwind.example' },
   });
   assert.equal(addedDomain.statusCode, 201, addedDomain.body);
+  await verifyOwnership(
+    app,
+    dns,
+    token,
+    (addedDomain.json() as { domain: { id: string } }).domain.id,
+  );
 
   const invited = await app.inject({
     method: 'POST',

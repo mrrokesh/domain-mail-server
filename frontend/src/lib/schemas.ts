@@ -100,6 +100,7 @@ export interface AuthUser {
   plan: PlanTier;
   role: string;
   isOperator?: boolean;
+  emailVerified?: boolean;
 }
 
 export interface AuthResult {
@@ -264,6 +265,7 @@ export function parseAuth(input: unknown): AuthResult | null {
         plan: planIdSchema.optional(),
         role: z.string(),
         isOperator: z.boolean().optional(),
+        emailVerified: z.boolean().optional(),
       }),
     })
     .safeParse(body);
@@ -281,6 +283,9 @@ export function parseAuth(input: unknown): AuthResult | null {
       role: parsed.data.user.role,
       ...(parsed.data.user.isOperator !== undefined
         ? { isOperator: parsed.data.user.isOperator }
+        : {}),
+      ...(parsed.data.user.emailVerified !== undefined
+        ? { emailVerified: parsed.data.user.emailVerified }
         : {}),
     },
   };

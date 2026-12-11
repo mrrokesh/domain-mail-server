@@ -34,7 +34,15 @@ export interface MailPlane {
     principalId: string;
     address: string;
     kind: MailboxKind;
+    /** Plan quota for this mailbox, in MB. Engines that enforce quotas use it. */
+    quotaMb?: number;
   }): Promise<{ syncStatus: 'synced' | 'pending' }>;
+  /**
+   * Engines that sign outgoing mail with their own DKIM key (Mailcow) implement this so the
+   * record we show the customer is the key that actually signs. Absent means this app's own
+   * generated key is used.
+   */
+  ensureDomainKey?(domain: string): Promise<{ selector: string; publicKeyDns: string } | null>;
   upsertAlias(input: {
     organizationId: string;
     principalId: string;

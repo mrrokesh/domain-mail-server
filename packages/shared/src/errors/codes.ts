@@ -34,6 +34,13 @@ export const ERROR_CODES = {
     message: "You don't have access to this.",
     action: 'Ask an organization admin for access.',
   },
+  'API-AUTH-004': {
+    code: 'API-AUTH-004',
+    http: 403,
+    meaning: 'Email address not verified',
+    message: 'Verify your email address to continue.',
+    action: 'Open the verification link we emailed you, or request a new one.',
+  },
   'API-VAL-001': {
     code: 'API-VAL-001',
     http: 422,

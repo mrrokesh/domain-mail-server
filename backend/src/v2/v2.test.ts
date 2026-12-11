@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { verifyEmailFor } from '../test-support';
 import test from 'node:test';
 import { testConfig } from '../config';
 import { MapDns } from '../dns/lookup';
@@ -49,6 +50,7 @@ async function signup(app: ReturnType<typeof makeApp>['app']): Promise<Account> 
     },
   });
   assert.equal(response.statusCode, 201, response.body);
+  await verifyEmailFor(app, email);
   const json = response.json() as {
     session: { accessToken: string; organization: { id: string } };
   };

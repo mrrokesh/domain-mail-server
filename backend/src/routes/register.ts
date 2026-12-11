@@ -54,6 +54,8 @@ import {
   webDomain,
 } from '../services/domains';
 import { flattenSignup, withClientUser } from '../services/client-session';
+import { sendVerificationEmail, verifyEmail } from '../services/email-verification';
+import { onboardingStatus } from '../services/onboarding';
 import {
   handleJmap,
   listClientMessages,
@@ -455,6 +457,37 @@ export function registerApi(app: FastifyInstance): void {
     const session = await authenticatePasskey(app.deps, body, meta(request));
     setSessionCookie(app, reply, session.refreshToken);
     return session;
+  });
+
+  app.post('/api/v1/auth/email/verify', async (request, reply) => {
+    await enforceRate(
+      app.deps.rates,
+      `verify:${clientIp(request) ?? 'local'}`,
+      app.deps.config.rateLimits.passwordReset,
+      app.deps.now(),
+      reply,
+    );
+    const body = parseBody(z.object({ token: z.string().min(20).max(1000) }), request.body);
+    return verifyEmail(app.deps, body.token, meta(request));
+  });
+
+  app.post('/api/v1/auth/email/resend', async (request, reply) => {
+    const tenant = await loadTenant(request, 'session');
+    await enforceRate(
+      app.deps.rates,
+      `resend:${tenant.user.id}`,
+      app.deps.config.rateLimits.passwordReset,
+      app.deps.now(),
+      reply,
+    );
+    if (tenant.user.emailVerifiedAt) return { sent: false, alreadyVerified: true };
+    const result = await sendVerificationEmail(app.deps, tenant.user);
+    return { sent: result.sent, alreadyVerified: false };
+  });
+
+  app.get('/api/v1/onboarding', async (request) => {
+    const tenant = await loadTenant(request, 'session');
+    return onboardingStatus(app.deps, tenant);
   });
 
   app.get('/api/v1/me', async (request) => {

@@ -17,6 +17,7 @@ import { ApiError } from '../errors';
 import type { AppDeps } from '../app-deps';
 import type { OrgRecord, UserRecord } from '../store/types';
 import { presentOrg, presentUser, writeAudit } from './access';
+import { sendPasswordResetEmail, sendVerificationEmail } from './email-verification';
 import { ensurePrimaryMailbox } from './mailboxes';
 
 export interface SessionBody {
@@ -178,6 +179,7 @@ export async function signupAccount(
       isActive: true,
       deletedAt: null,
       lastLoginAt: now,
+      emailVerifiedAt: null,
       createdAt: now,
       updatedAt: now,
     },
@@ -241,6 +243,7 @@ export async function signupAccount(
   const org = await deps.store.findOrg(orgId);
   if (!user || !org) throw new ApiError('API-SRV-500');
   await ensurePrimaryMailbox(deps, user, org, meta);
+  await sendVerificationEmail(deps, user);
   return { session: await issueSession(deps, user, org, meta), syncStatus: sync.syncStatus };
 }
 
@@ -509,6 +512,7 @@ export async function forgotPassword(
     ipAddress: meta.ip,
     metadata: {},
   });
+  await sendPasswordResetEmail(deps, user, resetToken);
   if (deps.config.nodeEnv === 'test') return { status: 'accepted', resetToken };
   return { status: 'accepted' };
 }

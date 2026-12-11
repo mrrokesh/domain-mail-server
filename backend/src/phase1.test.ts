@@ -7,6 +7,7 @@ import { totpCode } from './crypto/totp';
 import { MapDns } from './dns/lookup';
 import { HttpStalwartPlane } from './mail/http-stalwart';
 import { MockMailPlane } from './mail/mock-plane';
+import { verifyEmailFor, verifyOwnership } from './test-support';
 import { buildServer, type BuildOptions } from './server';
 import { MemoryStore } from './store/memory';
 import { driveStorageLimit } from './v1/gates';
@@ -63,6 +64,7 @@ async function signup(
     },
   });
   if (response.statusCode !== 201) return { status: response.statusCode, body: response.body };
+  await verifyEmailFor(app, email);
   const json = response.json() as {
     session: {
       accessToken: string;
@@ -369,6 +371,7 @@ test('tenants cannot read each other and org patch cannot set abuse flags', asyn
   });
   assert.equal(domain.statusCode, 201, domain.body);
   const domainId = (domain.json() as { domain: { id: string } }).domain.id;
+  await verifyOwnership(ctx.app, ctx.dns, a.accessToken, domainId);
   const mailbox = await ctx.app.inject({
     method: 'POST',
     url: '/api/v1/mailboxes',
@@ -437,6 +440,18 @@ test('free plan enforces domain, alias, shared mailbox, and audit limits', async
     headers: bearer(account.accessToken),
   });
   assert.equal((unverified.json() as { code: string }).code, 'API-DNS-001');
+  const early = await ctx.app.inject({
+    method: 'POST',
+    url: '/api/v1/mailboxes',
+    headers: bearer(account.accessToken),
+    payload: { domainId, localPart: 'ada', kind: 'user' },
+  });
+  assert.equal(
+    (early.json() as { code: string }).code,
+    'API-DNS-001',
+    'no mailbox before ownership',
+  );
+  await verifyOwnership(ctx.app, ctx.dns, account.accessToken, domainId);
   const mailbox = await ctx.app.inject({
     method: 'POST',
     url: '/api/v1/mailboxes',
@@ -493,6 +508,7 @@ test('sending limits and dns verification gate outbound mail', async () => {
     payload: { domainName: `${nid('send')}.test` },
   });
   const domainBody = domain.json() as { domain: { id: string; domainName: string } };
+  await verifyOwnership(ctx.app, ctx.dns, account.accessToken, domainBody.domain.id);
   const mailbox = await ctx.app.inject({
     method: 'POST',
     url: '/api/v1/mailboxes',
@@ -828,6 +844,7 @@ test('sign-in and sign-up aliases accept the web and mobile bodies', async () =>
     },
   });
   assert.equal(signedUp.statusCode, 201, signedUp.body);
+  await verifyEmailFor(ctx.app, email);
   const created = signedUp.json() as {
     accessToken: string;
     refreshToken: string;
