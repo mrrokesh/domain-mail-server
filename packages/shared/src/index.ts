@@ -2,6 +2,7 @@ export {
   ERROR_CODES,
   isErrorCode,
   toApiError,
+  userHint,
   type ApiErrorBody,
   type ErrorCode,
   type ErrorDefinition,

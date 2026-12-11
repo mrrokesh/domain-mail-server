@@ -38,17 +38,17 @@ export function issueVerificationToken(deps: AppDeps, user: UserRecord): string 
 
 function readToken(deps: AppDeps, token: string): VerifyClaims {
   const [body, signature, extra] = token.split('.');
-  if (!body || !signature || extra !== undefined) throw new ApiError('API-AUTH-001');
+  if (!body || !signature || extra !== undefined) throw new ApiError('API-AUTH-005');
   const expected = Buffer.from(sign(deps, body));
   const given = Buffer.from(signature);
   if (expected.length !== given.length || !crypto.timingSafeEqual(expected, given)) {
-    throw new ApiError('API-AUTH-001');
+    throw new ApiError('API-AUTH-005');
   }
   let claims: VerifyClaims;
   try {
     claims = JSON.parse(Buffer.from(body, 'base64url').toString('utf8')) as VerifyClaims;
   } catch {
-    throw new ApiError('API-AUTH-001');
+    throw new ApiError('API-AUTH-005');
   }
   if (
     typeof claims.u !== 'string' ||
@@ -57,7 +57,7 @@ function readToken(deps: AppDeps, token: string): VerifyClaims {
     typeof claims.x !== 'number' ||
     claims.x <= deps.now().getTime()
   ) {
-    throw new ApiError('API-AUTH-001');
+    throw new ApiError('API-AUTH-005');
   }
   return claims;
 }
@@ -119,7 +119,7 @@ export async function verifyEmail(
   const claims = readToken(deps, token);
   const user = await deps.store.findUser(claims.o, claims.u);
   if (!user || user.deletedAt || user.email.toLowerCase() !== claims.e) {
-    throw new ApiError('API-AUTH-001');
+    throw new ApiError('API-AUTH-005');
   }
   if (user.emailVerifiedAt) return { verified: true, alreadyVerified: true };
   const now = deps.now();

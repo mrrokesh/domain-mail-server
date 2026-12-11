@@ -320,3 +320,47 @@ test('NotifyMailer posts to /v1/send with the bearer key and never leaks it in e
     globalThis.fetch = original;
   }
 });
+
+test('hashing uses the same pepper that sign-in verifies with when PASSWORD_PEPPER_V1 differs', async () => {
+  const { loadConfig } = await import('./config');
+  const keys = [
+    'PASSWORD_PEPPER',
+    'PASSWORD_PEPPER_V1',
+    'PASSWORD_PEPPER_ACTIVE_VERSION',
+    'JWT_ACCESS_SECRET',
+    'DATA_ENCRYPTION_KEY_V1',
+  ] as const;
+  const saved = Object.fromEntries(keys.map((key) => [key, process.env[key]]));
+  try {
+    process.env.PASSWORD_PEPPER = 'a'.repeat(48);
+    process.env.PASSWORD_PEPPER_V1 = 'b'.repeat(48);
+    process.env.PASSWORD_PEPPER_ACTIVE_VERSION = '1';
+    process.env.JWT_ACCESS_SECRET = 'c'.repeat(48);
+    process.env.DATA_ENCRYPTION_KEY_V1 = Buffer.alloc(32, 7).toString('base64');
+    const config = loadConfig();
+    assert.equal(config.passwordPepper, config.peppers[config.pepperVersion]);
+    assert.equal(config.passwordPepper, 'b'.repeat(48));
+  } finally {
+    for (const key of keys) {
+      if (saved[key] === undefined) delete process.env[key];
+      else process.env[key] = saved[key];
+    }
+  }
+});
+
+test('used or expired links return API-AUTH-005, not the wrong-password error', async () => {
+  const { app } = makeApp();
+  const bad = await app.inject({
+    method: 'POST',
+    url: '/api/v1/auth/password/reset',
+    payload: { token: 'x'.repeat(40), password: 'a-brand-new-passphrase-1' },
+  });
+  assert.equal(bad.statusCode, 401);
+  assert.equal((bad.json() as { code: string }).code, 'API-AUTH-005');
+  const verify = await app.inject({
+    method: 'POST',
+    url: '/api/v1/auth/email/verify',
+    payload: { token: 'aaaaaaaaaaaaaaaaaaaa.bbbbbbbbbbbbbbbb' },
+  });
+  assert.equal((verify.json() as { code: string }).code, 'API-AUTH-005');
+});

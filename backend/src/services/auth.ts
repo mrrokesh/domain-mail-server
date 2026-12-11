@@ -521,7 +521,7 @@ export async function resetPassword(deps: AppDeps, token: string, password: stri
   assertPassword(password);
   const row = await deps.store.findResetByHash(hashOpaqueToken(token));
   if (!row || row.usedAt || row.expiresAt.getTime() <= deps.now().getTime()) {
-    throw new ApiError('API-AUTH-001');
+    throw new ApiError('API-AUTH-005');
   }
   const passwordHash = await hashPassword(
     password,

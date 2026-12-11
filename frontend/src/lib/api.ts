@@ -1,4 +1,10 @@
-import { ERROR_CODES, healthResponseSchema, isErrorCode, type ErrorCode } from '@mrrokesh/shared';
+import {
+  ERROR_CODES,
+  healthResponseSchema,
+  isErrorCode,
+  userHint,
+  type ErrorCode,
+} from '@mrrokesh/shared';
 import { noteSource, resetSource } from './data-source';
 
 const TOKEN_KEY = 'mrrokesh.token';
@@ -20,7 +26,7 @@ export class ApiProblem extends Error {
     this.name = 'ApiProblem';
     this.code = code;
     this.httpStatus = httpStatus;
-    this.action = spec.action;
+    this.action = userHint(code);
   }
 }
 

@@ -1,5 +1,5 @@
 import type { ErrorCode } from '@mrrokesh/shared';
-import { ERROR_CODES } from '@mrrokesh/shared';
+import { ERROR_CODES, userHint } from '@mrrokesh/shared';
 import type {
   InputHTMLAttributes,
   ReactNode,
@@ -17,8 +17,9 @@ export function ErrorNote({ code, detail }: { code: ErrorCode; detail?: string }
   const spec = ERROR_CODES[code];
   return (
     <p className="field-error" role="alert">
-      {detail ?? (spec.message || spec.meaning)} <span className="code">{code}</span>
-      {spec.action ? <span className="muted"> {spec.action}</span> : null}
+      {detail ?? (spec.message || spec.meaning)}
+      {userHint(code) ? <span className="field-error-hint"> {userHint(code)}</span> : null}
+      <span className="code"> Error code: {code}</span>
     </p>
   );
 }

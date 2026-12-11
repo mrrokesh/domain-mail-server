@@ -41,6 +41,13 @@ export const ERROR_CODES = {
     message: 'Verify your email address to continue.',
     action: 'Open the verification link we emailed you, or request a new one.',
   },
+  'API-AUTH-005': {
+    code: 'API-AUTH-005',
+    http: 401,
+    meaning: 'Email or password-reset link is invalid, expired, or already used',
+    message: 'This link has expired or was already used.',
+    action: 'Request a new link and use the newest email.',
+  },
   'API-VAL-001': {
     code: 'API-VAL-001',
     http: 422,
@@ -458,6 +465,26 @@ export interface ApiErrorBody {
   code: ErrorCode;
   message: string;
   details?: unknown;
+}
+
+/**
+ * What to tell a customer to do next. `action` is written for operators and docs, and for some
+ * codes it is an internal note (for example "alert on-call"), so screens use this instead.
+ */
+const USER_HINTS: Partial<Record<keyof typeof ERROR_CODES, string>> = {
+  'API-AUTH-001': 'Check both and try again, or reset your password.',
+  'API-AUTH-002': 'Please sign in again.',
+  'API-VAL-001': 'Fix the highlighted fields and try again.',
+  'API-RES-404': 'Go back and refresh the page.',
+  'API-SRV-500': 'Please try again in a moment. If it keeps happening, contact support.',
+  'API-SRV-503': 'Please try again in a minute.',
+  'API-BILL-003': 'Upgrade your plan to use it.',
+  'API-MAIL-003': 'Contact support to have sending turned back on.',
+  'API-SEC-002': 'Check the code and try again.',
+};
+
+export function userHint(code: keyof typeof ERROR_CODES): string {
+  return USER_HINTS[code] ?? ERROR_CODES[code].action;
 }
 
 export function isErrorCode(value: string): value is ErrorCode {

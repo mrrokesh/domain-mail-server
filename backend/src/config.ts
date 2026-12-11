@@ -101,7 +101,9 @@ export function loadConfig(): AppConfig {
   }
   return {
     nodeEnv,
-    passwordPepper,
+    // New passwords must be hashed with the same pepper that sign-in verifies with for the active
+    // version. PASSWORD_PEPPER_V1 can replace the version-1 pepper above, so read it back from the map.
+    passwordPepper: peppers[pepperVersion] ?? passwordPepper,
     pepperVersion,
     peppers,
     jwtSecret,

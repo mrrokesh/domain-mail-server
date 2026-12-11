@@ -9,6 +9,7 @@ Every API error returns `{ code, message, details }`. The registry is `packages/
 | API-AUTH-001  | 401  | Wrong email or password                      | Email or password is incorrect.                      | Retry or use Forgot password.                                    |
 | API-AUTH-002  | 401  | Access token expired                         |                                                      | Client refreshes token automatically.                            |
 | API-AUTH-003  | 403  | Not allowed for this role                    | You don't have access to this.                       | Ask an organization admin for access.                            |
+| API-AUTH-005  | 401  | Link invalid, expired, or already used       | This link has expired or was already used.           | Request a new link and use the newest email.                     |
 | API-AUTH-004  | 403  | Email address not verified                   | Verify your email address to continue.               | Open the verification link we emailed you, or request a new one. |
 | API-VAL-001   | 422  | Input failed validation                      | Please check the highlighted fields.                 | Correct highlighted fields from details.                         |
 | API-RES-404   | 404  | Item not found                               | We couldn't find that.                               | Go back or refresh the list.                                     |

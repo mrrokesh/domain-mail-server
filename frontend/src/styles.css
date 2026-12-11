@@ -2537,3 +2537,16 @@ tbody tr:hover {
     display: none;
   }
 }
+
+/* Error text: the sentence in danger colour, the next step in normal text, the code as a reference. */
+.field-error-hint {
+  color: var(--color-text-primary);
+}
+
+.field-error .code {
+  display: block;
+  margin-top: var(--space-1);
+  color: var(--color-text-secondary);
+  font-size: 12px;
+  font-weight: 400;
+}
