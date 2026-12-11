@@ -7,6 +7,7 @@ import { z } from 'zod';
 import { ErrorNote } from '../../components/ui/field';
 import { Icon } from '../../components/ui/icon';
 import { ApiProblem, readLive, writeLive } from '../../lib/api';
+import { ONBOARDING_SKIP_KEY } from '../../components/shell/setup-banner';
 import { useSession } from '../../lib/session';
 import { useDocumentTitle } from '../../lib/use-document-title';
 import { problemCode } from '../auth/auth-api';
@@ -124,6 +125,16 @@ export function OnboardingPage() {
             : 'Three short steps. You get 3 free mailboxes with 5 GB each. No card needed.'}
         </p>
       </header>
+
+      {current !== 'done' ? (
+        <p className="caption muted">
+          Want to look around first?{' '}
+          <Link to="/mail" onClick={() => sessionStorage.setItem(ONBOARDING_SKIP_KEY, '1')}>
+            Skip for now
+          </Link>
+          . A banner will remind you to finish.
+        </p>
+      ) : null}
 
       <ol className="stepper" aria-label="Setup progress">
         {STEPS.map((step, index) => {
