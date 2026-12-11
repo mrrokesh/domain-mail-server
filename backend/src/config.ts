@@ -118,7 +118,7 @@ export function loadConfig(): AppConfig {
     razorpayKeySecret: process.env.RAZORPAY_KEY_SECRET ?? '',
     razorpayWebhookSecret: process.env.RAZORPAY_WEBHOOK_SECRET ?? '',
     supplierStateCode: process.env.SUPPLIER_STATE_CODE ?? '33',
-    mxHost: process.env.MX_HOST ?? 'mx1.rokeshcloud.com',
+    mxHost: process.env.MX_HOST ?? 'mail.rokeshcloud.com',
     spfInclude: process.env.SPF_INCLUDE ?? 'spf.rokeshcloud.com',
     dmarcRua: process.env.DMARC_RUA ?? 'dmarc@rokeshcloud.com',
     tlsRptRua: process.env.TLSRPT_RUA ?? 'tlsrpt@rokeshcloud.com',

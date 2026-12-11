@@ -4,7 +4,7 @@ Use with the Domains DNS wizard and [dns-setup.md](./dns-setup.md). Local Docker
 
 | Record  | Expected                                                          | Verify                                  |
 | ------- | ----------------------------------------------------------------- | --------------------------------------- |
-| MX      | `mx1.rokeshcloud.com` (priority 10)                               | Wizard check + `dig MX rokeshcloud.com` |
+| MX      | `mail.rokeshcloud.com` (priority 10)                              | Wizard check + `dig MX rokeshcloud.com` |
 | SPF     | `v=spf1 include:spf.rokeshcloud.com -all`                         | Wizard + external checkers              |
 | DKIM    | Selector TXT from tenant DKIM keys                                | Wizard after domain create              |
 | DMARC   | `v=DMARC1; p=none; rua=mailto:dmarc@rokeshcloud.com` then tighten | Wizard                                  |
