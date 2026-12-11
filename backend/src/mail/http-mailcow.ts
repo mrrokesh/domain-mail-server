@@ -1,4 +1,5 @@
 import crypto from 'node:crypto';
+import { lookup } from 'node:dns/promises';
 import nodemailer from 'nodemailer';
 import { ApiError } from '../errors';
 import type { MailboxKind } from '../store/types';
@@ -117,12 +118,17 @@ export class HttpMailcowPlane implements MailPlane {
     const smtp = this.smtp;
     if (!smtp) return;
     const user = input.mailboxAddress.toLowerCase();
+    // nodemailer resolves names with the DNS servers only and ignores /etc/hosts, which is how
+    // this app reaches Mailcow on the Docker host. Resolve the normal way and connect to that
+    // address, while TLS is still verified against the real hostname.
+    const address = smtp.transport ? smtp.host : (await lookup(smtp.host, { family: 4 })).address;
     const make =
       smtp.transport ??
       ((u: string, pass: string): SmtpTransport =>
         nodemailer.createTransport({
-          host: smtp.host,
+          host: address,
           port: smtp.port,
+          tls: { servername: smtp.host },
           secure: smtp.port === 465,
           requireTLS: smtp.port !== 465,
           auth: { user: u, pass },
