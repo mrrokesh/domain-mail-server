@@ -1,7 +1,7 @@
 import type { ErrorCode } from '@mrrokesh/shared';
 import { useState, type FormEvent } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
-import { ErrorNote, Field } from '../../components/ui/field';
+import { ErrorNote, PasswordField, PasswordStrength } from '../../components/ui/field';
 import { writeLive } from '../../lib/api';
 import { useDocumentTitle } from '../../lib/use-document-title';
 import { problemCode } from './auth-api';
@@ -14,11 +14,13 @@ export function ResetPasswordPage() {
   const [password, setPassword] = useState('');
   const [code, setCode] = useState<ErrorCode | null>(null);
   const [pending, setPending] = useState(false);
+  const [tooShort, setTooShort] = useState(false);
 
   async function onSubmit(event: FormEvent) {
     event.preventDefault();
-    if (!token || password.length < 8) {
-      setCode('API-VAL-001');
+    if (!token) return;
+    if (password.length < 8) {
+      setTooShort(true);
       return;
     }
     setPending(true);
@@ -40,11 +42,11 @@ export function ResetPasswordPage() {
   if (!token) {
     return (
       <>
-        <header className="stack">
-          <h1 className="h1">Reset link missing</h1>
-          <p className="measure">Open the link from your email, or request a new one.</p>
+        <header className="auth-head">
+          <h1 className="h3">This reset link is incomplete</h1>
+          <p className="muted">Open the link from your email again, or ask for a new one.</p>
         </header>
-        <Link className="btn btn-primary" to="/forgot-password">
+        <Link className="btn btn-primary auth-submit" to="/forgot-password">
           Request a new link
         </Link>
       </>
@@ -52,22 +54,38 @@ export function ResetPasswordPage() {
   }
   return (
     <>
-      <header className="stack">
-        <h1 className="h1">Choose a new password</h1>
-        <p className="measure">You will sign in again with it on every device.</p>
+      <header className="auth-head">
+        <h1 className="h3">Choose a new password</h1>
+        <p className="muted">You will use it to sign in on every device.</p>
       </header>
-      <form className="stack" onSubmit={onSubmit} noValidate>
-        <Field
-          label="New password"
-          type="password"
-          autoComplete="new-password"
-          value={password}
-          onChange={(event) => setPassword(event.target.value)}
-          required
-        />
-        {code ? <ErrorNote code={code} /> : null}
-        <button className="btn btn-primary" type="submit" disabled={pending}>
-          {pending ? 'Saving' : 'Save password'}
+      <form className="stack-4" onSubmit={onSubmit} noValidate>
+        <div className="stack-2">
+          <PasswordField
+            label="New password"
+            autoComplete="new-password"
+            autoFocus
+            value={password}
+            error={tooShort ? 'Use at least 8 characters.' : undefined}
+            onChange={(event) => {
+              setPassword(event.target.value);
+              setTooShort(false);
+            }}
+            required
+          />
+          <PasswordStrength password={password} />
+        </div>
+        {code ? (
+          <div className="auth-alert">
+            <ErrorNote code={code} />
+          </div>
+        ) : null}
+        <button
+          className="btn btn-primary auth-submit"
+          type="submit"
+          disabled={pending}
+          aria-busy={pending}
+        >
+          {pending ? 'Saving password' : 'Save new password'}
         </button>
       </form>
     </>

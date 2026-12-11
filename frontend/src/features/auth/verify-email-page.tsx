@@ -49,22 +49,25 @@ function ConfirmLink({ token }: { token: string }) {
   if (state === 'working') {
     return (
       <header className="stack" role="status" aria-live="polite">
-        <h1 className="h1">Verifying your email</h1>
-        <p className="measure">One moment.</p>
+        <h1 className="h3">Verifying your email</h1>
+        <p className="muted">One moment.</p>
       </header>
     );
   }
   if (state === 'done') {
     return (
       <>
-        <header className="stack">
+        <header className="auth-head">
           <span className="verify-icon verify-icon-ok" aria-hidden="true">
             <Icon icon={MailCheck} size={28} />
           </span>
-          <h1 className="h1">Email verified</h1>
-          <p className="measure">Thanks. Next you will connect your domain and create a mailbox.</p>
+          <h1 className="h3">Email verified</h1>
+          <p className="muted">Thanks. Next you will connect your domain and create a mailbox.</p>
         </header>
-        <Link className="btn btn-primary" to={user ? '/onboarding' : '/login?next=%2Fonboarding'}>
+        <Link
+          className="btn btn-primary auth-submit"
+          to={user ? '/onboarding' : '/login?next=%2Fonboarding'}
+        >
           {user ? 'Continue setup' : 'Sign in to continue'}
         </Link>
       </>
@@ -72,14 +75,17 @@ function ConfirmLink({ token }: { token: string }) {
   }
   return (
     <>
-      <header className="stack">
-        <h1 className="h1">This link has expired</h1>
-        <p className="measure">
+      <header className="auth-head">
+        <h1 className="h3">This link has expired</h1>
+        <p className="muted">
           Verification links work for 24 hours and for one email address. Sign in and we will send a
           new one.
         </p>
       </header>
-      <Link className="btn btn-primary" to={user ? '/verify-email' : '/login?next=%2Fverify-email'}>
+      <Link
+        className="btn btn-primary auth-submit"
+        to={user ? '/verify-email' : '/login?next=%2Fverify-email'}
+      >
         {user ? 'Send a new link' : 'Sign in'}
       </Link>
     </>
@@ -135,19 +141,19 @@ function CheckInbox() {
 
   return (
     <>
-      <header className="stack">
+      <header className="auth-head">
         <span className="verify-icon" aria-hidden="true">
           <Icon icon={MailCheck} size={28} />
         </span>
-        <h1 className="h1">Check your inbox</h1>
-        <p className="measure">
+        <h1 className="h3">Check your inbox</h1>
+        <p className="muted">
           We sent a verification link to <strong>{user.email}</strong>. Open it to confirm this is
           your address. It works for 24 hours.
         </p>
       </header>
       <div className="stack">
         <button
-          className="btn btn-primary"
+          className="btn btn-primary auth-submit"
           type="button"
           onClick={resend}
           disabled={cooldown > 0 || sent === 'sending'}
@@ -165,7 +171,7 @@ function CheckInbox() {
         </p>
         {code ? <ErrorNote code={code} /> : null}
       </div>
-      <button className="btn btn-text" type="button" onClick={signOut}>
+      <button className="auth-link auth-center" type="button" onClick={signOut}>
         Use a different account
       </button>
     </>
